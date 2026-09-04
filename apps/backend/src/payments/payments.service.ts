@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CheckDebtDto } from './dto/check-debt.dto';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { NotificationsService } from '@/notifications/notifications.service';
+import { CardsService } from '@/cards/cards.service';
 import { Payment } from '@prisma/client';
 
 @Injectable()
@@ -15,6 +16,7 @@ export class PaymentsService {
   constructor(
     private prisma: PrismaService,
     private notificationsService: NotificationsService,
+    private cardsService: CardsService,
   ) {}
 
   private serialize(payment: Payment) {
@@ -48,7 +50,6 @@ export class PaymentsService {
       throw new NotFoundException('Provayder tapılmadı');
     }
 
-    // Real provayder inteqrasiyası olmadığı üçün mock borc məbləği (mock server ilə eyni məntiq)
     const amount = Math.round((Math.random() * 90 + 10) * 100) / 100;
 
     return {
@@ -83,6 +84,14 @@ export class PaymentsService {
       throw new BadRequestException('Balans kifayət etmir');
     }
 
+    if (dto.cardId) {
+      await this.cardsService.assertWithinDailyLimit(
+        userId,
+        dto.cardId,
+        dto.amount,
+      );
+    }
+
     const result = await this.prisma.$transaction(async (tx) => {
       const debitUpdate = await tx.account.updateMany({
         where: { id: debitAccount.id, balance: { gte: dto.amount } },
@@ -109,6 +118,7 @@ export class PaymentsService {
       const transaction = await tx.transaction.create({
         data: {
           accountId: debitAccount.id,
+          cardId: dto.cardId,
           type: 'expense',
           amount: dto.amount,
           currency: debitAccount.currency,

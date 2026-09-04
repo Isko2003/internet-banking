@@ -97,4 +97,44 @@ export class OtpService {
       data: { consumed: true },
     });
   }
+
+  async verifyAndConsumeLoginOtp(
+    sessionId: string,
+    code: string,
+  ): Promise<number> {
+    const session = await this.prisma.otpSession.findUnique({
+      where: { sessionId },
+    });
+
+    if (!session) throw new NotFoundException('OTP sessiyası tapılmadı');
+    if (session.purpose !== 'login') {
+      throw new BadRequestException('OTP sessiyası bu əməliyyat üçün deyil');
+    }
+    if (session.consumed) {
+      throw new BadRequestException('Bu OTP artıq istifadə olunub');
+    }
+    if (session.expiresAt < new Date()) {
+      throw new BadRequestException('OTP kodunun vaxtı bitib');
+    }
+    if (session.attempts >= MAX_ATTEMPTS) {
+      throw new BadRequestException('Cəhd limiti aşıldı, yenidən daxil olun');
+    }
+
+    const isValid = await bcrypt.compare(code, session.codeHash);
+
+    if (!isValid) {
+      await this.prisma.otpSession.update({
+        where: { sessionId },
+        data: { attempts: { increment: 1 } },
+      });
+      throw new BadRequestException('OTP kodu yanlışdır');
+    }
+
+    await this.prisma.otpSession.update({
+      where: { sessionId },
+      data: { verified: true, consumed: true },
+    });
+
+    return session.userId;
+  }
 }

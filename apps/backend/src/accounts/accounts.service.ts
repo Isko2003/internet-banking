@@ -1,15 +1,23 @@
 import {
   ForbiddenException,
   Injectable,
+  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
+import { randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAccountDto } from './dto/create-account.dto';
 import { Account } from '@prisma/client';
 
+const IBAN_GENERATION_MAX_ATTEMPTS = 5;
+
 function generateIban(): string {
-  const random = Math.random().toString().slice(2, 18).padEnd(16, '0');
-  return `AZ${Math.floor(10 + Math.random() * 89)}NABZ${random}`;
+    const checkDigits = randomInt(10, 99);
+  let accountDigits = '';
+  for (let i = 0; i < 16; i++) {
+    accountDigits += randomInt(0, 10).toString();
+  }
+  return `AZ${checkDigits}NABZ${accountDigits}`;
 }
 
 @Injectable()
@@ -47,17 +55,30 @@ export class AccountsService {
   }
 
   async create(userId: number, dto: CreateAccountDto) {
-    const account = await this.prisma.account.create({
-      data: {
-        userId,
-        name: dto.name,
-        currency: dto.currency,
-        iban: dto.iban ?? generateIban(),
-        balance: 1000,
-        blockedAmount: 0,
-      },
-    });
+    for (let attempt = 1; attempt <= IBAN_GENERATION_MAX_ATTEMPTS; attempt++) {
+      const iban = generateIban();
+      const existing = await this.prisma.account.findUnique({
+        where: { iban },
+        select: { id: true },
+      });
+      if (existing) continue;
 
-    return this.serialize(account);
+      const account = await this.prisma.account.create({
+        data: {
+          userId,
+          name: dto.name,
+          currency: dto.currency,
+          iban,
+          balance: 0,
+          blockedAmount: 0,
+        },
+      });
+
+      return this.serialize(account);
+    }
+
+    throw new InternalServerErrorException(
+      'Hesab üçün unikal IBAN generasiya edilə bilmədi, yenidən cəhd edin',
+    );
   }
 }

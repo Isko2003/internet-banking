@@ -28,6 +28,18 @@ export interface AuthResponse {
   user: CurrentUser;
 }
 
+export interface TwoFactorRequiredResponse {
+  twoFactorRequired: true;
+  sessionId: string;
+  expiresAt: string;
+}
+
+export type LoginResult = AuthResponse | TwoFactorRequiredResponse;
+
+export function isTwoFactorRequired(res: LoginResult): res is TwoFactorRequiredResponse {
+  return (res as TwoFactorRequiredResponse).twoFactorRequired === true;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private http = inject(HttpClient);
@@ -52,9 +64,25 @@ export class AuthService {
     localStorage.setItem(this.USER_KEY, JSON.stringify(updated));
   }
 
-  login(email: string, password: string): Observable<CurrentUser> {
+  login(email: string, password: string): Observable<LoginResult> {
     return this.http
-      .post<AuthResponse>(`${environment.apiUrl}/auth/login`, { email, password })
+      .post<LoginResult>(`${environment.apiUrl}/auth/login`, { email, password })
+      .pipe(
+        tap((res) => {
+          if (!isTwoFactorRequired(res)) {
+            this.persistSession(res);
+          }
+        }),
+        catchError((err) => throwError(() => err)),
+      );
+  }
+
+  verifyLoginTwoFactor(sessionId: string, code: string): Observable<CurrentUser> {
+    return this.http
+      .post<AuthResponse>(`${environment.apiUrl}/auth/login/verify-2fa`, {
+        sessionId,
+        code,
+      })
       .pipe(
         tap((res) => this.persistSession(res)),
         map((res) => res.user),

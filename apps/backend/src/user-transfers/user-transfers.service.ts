@@ -70,7 +70,7 @@ export class UserTransfersService {
     );
 
     const fee = Math.round(dto.amount * USER_TRANSFER_FEE_RATE * 100) / 100;
-    const totalDebit = dto.amount;
+    const totalDebit = dto.amount + fee;
 
     if (Number(debitAccount.balance) < totalDebit) {
       throw new BadRequestException('Balans kifayət deyil');

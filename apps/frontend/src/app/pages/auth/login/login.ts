@@ -1,12 +1,19 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AuthService } from '../../../core/services/auth.service';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormsModule, // ⬅️ yeni (ngModel üçün)
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { AuthService, isTwoFactorRequired } from '../../../core/services/auth.service';
 import { Router, RouterLink } from '@angular/router';
+import { OtpInput } from '../../../shared/components/otp-input/otp-input'; // ⬅️ yeni
 
 @Component({
   selector: 'app-login',
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink, OtpInput],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })
@@ -20,6 +27,10 @@ export class Login {
   failedAttempts = signal(0);
   isLocked = signal(false);
   lockoutSeconds = signal(0);
+
+  twoFactorSessionId = signal<string | null>(null);
+  otpCode = signal('');
+  otpError = signal<string | null>(null);
 
   loginForm = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
@@ -56,8 +67,12 @@ export class Login {
     const password = this.loginForm.value.password!;
 
     this.authService.login(email, password).subscribe({
-      next: () => {
+      next: (res) => {
         this.isLoading.set(false);
+        if (isTwoFactorRequired(res)) {
+          this.twoFactorSessionId.set(res.sessionId);
+          return;
+        }
         this.router.navigate(['/dashboard']);
       },
       error: () => {
@@ -67,6 +82,26 @@ export class Login {
         if (this.failedAttempts() >= 10) {
           this.startLockout();
         }
+      },
+    });
+  }
+
+  onSubmitOtp() {
+    const sessionId = this.twoFactorSessionId();
+    const code = this.otpCode();
+    if (!sessionId || code.length !== 6) return;
+
+    this.isLoading.set(true);
+    this.otpError.set(null);
+
+    this.authService.verifyLoginTwoFactor(sessionId, code).subscribe({
+      next: () => {
+        this.isLoading.set(false);
+        this.router.navigate(['/dashboard']);
+      },
+      error: () => {
+        this.isLoading.set(false);
+        this.otpError.set('OTP kodu yanlışdır və ya vaxtı bitib');
       },
     });
   }

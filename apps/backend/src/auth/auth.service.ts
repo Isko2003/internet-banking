@@ -13,11 +13,14 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import type { StringValue } from 'ms';
 import { AccountsService } from '@/accounts/accounts.service';
+import { OtpService } from '@/otp/otp.service';
 
 interface JwtPayload {
   sub: number;
   email: string;
 }
+
+const LOGIN_OTP_PURPOSE = 'login';
 
 @Injectable()
 export class AuthService {
@@ -25,6 +28,7 @@ export class AuthService {
     private prisma: PrismaService,
     private jwtService: JwtService,
     private accountsService: AccountsService,
+    private otpService: OtpService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -59,6 +63,7 @@ export class AuthService {
   async login(dto: LoginDto) {
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email },
+      include: { settings: true },
     });
 
     if (!user) {
@@ -71,6 +76,27 @@ export class AuthService {
       throw new UnauthorizedException('Email və ya şifrə yanlışdır');
     }
 
+    if (user.settings?.twoFactorEnabled) {
+      const { sessionId, expiresAt } = await this.otpService.send(
+        user.id,
+        LOGIN_OTP_PURPOSE,
+      );
+      return { twoFactorRequired: true, sessionId, expiresAt };
+    }
+
+    return this.buildAuthResponse(user);
+  }
+
+  async verifyLoginTwoFactor(sessionId: string, code: string) {
+    const userId = await this.otpService.verifyAndConsumeLoginOtp(
+      sessionId,
+      code,
+    );
+
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException();
+    }
     return this.buildAuthResponse(user);
   }
 
@@ -78,11 +104,6 @@ export class AuthService {
     return createHash('sha256').update(token).digest('hex');
   }
 
-  /**
-   * accessToken imzalayır, yeni refreshToken yaradıb onun hash-ini DB-də saxlayır.
-   * (Xam refresh token heç vaxt DB-yə yazılmır — yalnız hash-i, belə ki DB sızsa
-   * belə token-lər ordan birbaşa istifadə oluna bilməsin.)
-   */
   private async buildAuthResponse(user: User) {
     const payload: JwtPayload = { sub: user.id, email: user.email };
 

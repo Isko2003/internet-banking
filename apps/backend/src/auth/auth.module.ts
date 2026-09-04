@@ -6,9 +6,10 @@ import { AuthController } from './auth.controller';
 import { JwtStrategy } from './jwt.strategy';
 import { RefreshTokenCleanupService } from './refresh-token-cleanup.service';
 import { AccountsModule } from '@/accounts/accounts.module';
+import { OtpModule } from '@/otp/otp.module'; // ⬅️ yeni
 
 @Module({
-  imports: [PassportModule, JwtModule.register({}), AccountsModule],
+  imports: [PassportModule, JwtModule.register({}), AccountsModule, OtpModule],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, RefreshTokenCleanupService],
 })

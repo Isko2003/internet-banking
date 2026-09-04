@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   ForbiddenException,
   NotFoundException,
@@ -71,6 +72,47 @@ export class CardsService {
       data: { status },
     });
     return this.serialize(updated);
+  }
+
+  async assertWithinDailyLimit(
+    userId: number,
+    cardId: number,
+    amount: number,
+  ): Promise<void> {
+    const card = await this.prisma.card.findUnique({ where: { id: cardId } });
+
+    if (!card) {
+      throw new NotFoundException('Kart tapılmadı');
+    }
+    if (card.userId !== userId) {
+      throw new ForbiddenException('Bu karta giriş icazəniz yoxdur');
+    }
+    if (card.status !== 'active') {
+      throw new BadRequestException('Kart aktiv deyil');
+    }
+
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+
+    const todaysSpend = await this.prisma.transaction.aggregate({
+      where: {
+        cardId: card.id,
+        type: 'expense',
+        status: 'completed',
+        date: { gte: startOfDay },
+      },
+      _sum: { amount: true },
+    });
+
+    const spentToday = Number(todaysSpend._sum.amount ?? 0);
+    const dailyLimit = Number(card.dailyLimit);
+
+    if (spentToday + amount > dailyLimit) {
+      const remaining = Math.max(dailyLimit - spentToday, 0);
+      throw new BadRequestException(
+        `Gündəlik kart limiti aşılıb. Bu gün üçün qalıq limit: ${remaining.toFixed(2)}`,
+      );
+    }
   }
 
   private generateExpiry(): string {

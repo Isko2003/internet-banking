@@ -12,6 +12,10 @@ export class CreatePaymentDto {
   @IsInt()
   debitAccountId: number;
 
+  @IsOptional()
+  @IsInt()
+  cardId?: number;
+
   @IsInt()
   providerId: number;
 
