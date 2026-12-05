@@ -6,8 +6,8 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserTransferDto } from './dto/create-user-transfer.dto';
-import { NotificationsService } from '@/notifications/notifications.service';
-import { OtpService } from '@/otp/otp.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { OtpService } from '../otp/otp.service';
 import { UserTransfer } from '@prisma/client';
 
 const USER_TRANSFER_FEE_RATE = 0.02;

@@ -12,8 +12,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import type { StringValue } from 'ms';
-import { AccountsService } from '@/accounts/accounts.service';
-import { OtpService } from '@/otp/otp.service';
+import { AccountsService } from '../accounts/accounts.service';
+import { OtpService } from '../otp/otp.service';
 
 interface JwtPayload {
   sub: number;

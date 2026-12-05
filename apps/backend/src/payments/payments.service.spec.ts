@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { NotificationsService } from '@/notifications/notifications.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 function createPrismaMock() {
   const tx = {

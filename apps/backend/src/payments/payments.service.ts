@@ -7,8 +7,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CheckDebtDto } from './dto/check-debt.dto';
 import { CreatePaymentDto } from './dto/create-payment.dto';
-import { NotificationsService } from '@/notifications/notifications.service';
-import { CardsService } from '@/cards/cards.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { CardsService } from '../cards/cards.service';
 import { Payment } from '@prisma/client';
 
 @Injectable()

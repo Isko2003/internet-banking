@@ -7,7 +7,7 @@ import {
 import { Account } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTransferDto } from './dto/create-transfer.dto';
-import { NotificationsService } from '@/notifications/notifications.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { Transfer } from '@prisma/client';
 
 const TRANSFER_FEE_RATE = 0.01;

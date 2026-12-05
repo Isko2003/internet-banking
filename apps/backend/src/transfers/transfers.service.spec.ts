@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { TransfersService } from './transfers.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { NotificationsService } from '@/notifications/notifications.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 // PrismaService-i tam mock edirik. `$transaction` real Prisma-da callback
 // içindəki bütün sorğuları eyni "tx" client-i ilə icra edir — biz də elə
