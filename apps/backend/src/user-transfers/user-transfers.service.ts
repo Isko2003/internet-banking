@@ -10,6 +10,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { OtpService } from '../otp/otp.service';
 import { Prisma, UserTransfer } from '@prisma/client';
 import { roundMoney } from '../common/money';
+import { randomUUID } from 'node:crypto';
 
 const USER_TRANSFER_FEE_RATE = 0.02;
 const OTP_PURPOSE = 'user-transfer';
@@ -78,6 +79,7 @@ export class UserTransfersService {
       throw new BadRequestException('Balans kifayət deyil');
     }
 
+    const operationId = randomUUID();
     const result = await this.prisma.$transaction(async (tx) => {
       const debitUpdate = await tx.account.updateMany({
         where: { id: debitAccount.id, balance: { gte: totalDebit } },
@@ -101,6 +103,7 @@ export class UserTransfersService {
           purpose: dto.purpose,
           saveRecipient: dto.saveRecipient ?? false,
           status: 'completed',
+          operationId,
         },
       });
 
@@ -113,8 +116,24 @@ export class UserTransfersService {
           category: 'transfer',
           description: dto.purpose || `Köçürmə (${dto.recipientName})`,
           status: 'completed',
+          operationId,
         },
       });
+
+      if (fee.gt(0)) {
+        await tx.transaction.create({
+          data: {
+            accountId: debitAccount.id,
+            type: 'expense',
+            amount: fee,
+            currency: debitAccount.currency,
+            category: 'fee',
+            description: 'Köçürmə komissiyası',
+            status: 'completed',
+            operationId,
+          },
+        });
+      }
 
       return { ...userTransfer, transactionId: transaction.id };
     });
