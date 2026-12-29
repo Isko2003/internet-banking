@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import {
   BadRequestException,
   ForbiddenException,
@@ -7,6 +8,8 @@ import {
 import { TransfersService } from './transfers.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
+import { ServiceUnavailableException } from '@nestjs/common';
 
 // PrismaService-i tam mock edirik. `$transaction` real Prisma-da callback
 // içindəki bütün sorğuları eyni "tx" client-i ilə icra edir — biz də elə
@@ -43,6 +46,7 @@ describe('TransfersService', () => {
   let service: TransfersService;
   let prisma: ReturnType<typeof createPrismaMock>;
   let notifications: { createForUser: jest.Mock };
+  let rates: { getTransferRate: jest.Mock };
 
   const activeAccount = (overrides = {}) => ({
     id: 1,
@@ -57,12 +61,14 @@ describe('TransfersService', () => {
   beforeEach(async () => {
     prisma = createPrismaMock();
     notifications = { createForUser: jest.fn() };
+    rates = { getTransferRate: jest.fn().mockResolvedValue(0.588) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TransfersService,
         { provide: PrismaService, useValue: prisma },
         { provide: NotificationsService, useValue: notifications },
+        { provide: ExchangeRatesService, useValue: rates },
       ],
     }).compile();
 
@@ -179,18 +185,20 @@ describe('TransfersService', () => {
       expect(result.transactionId).toBe(501);
 
       expect(prisma.__tx.account.updateMany).toHaveBeenCalledWith({
-        where: { id: 1, balance: { gte: 200 } },
-        data: { balance: { decrement: 200 } },
+        where: { id: 1, balance: { gte: new Prisma.Decimal(200) } },
+        data: { balance: { decrement: new Prisma.Decimal(200) } },
       });
       expect(prisma.__tx.account.update).toHaveBeenCalledWith({
         where: { id: 2 },
-        data: { balance: { increment: 200 } },
+        data: { balance: { increment: new Prisma.Decimal(200) } },
       });
 
-      const debitTransactionCalls =
-        prisma.__tx.transaction.create.mock.calls.filter(
-          ([arg]) => arg.data.accountId === 1 && arg.data.type === 'expense',
-        );
+      const createCalls = prisma.__tx.transaction.create.mock.calls as [
+        { data: { accountId: number; type: string } },
+      ][];
+      const debitTransactionCalls = createCalls.filter(
+        ([arg]) => arg.data.accountId === 1 && arg.data.type === 'expense',
+      );
       expect(debitTransactionCalls).toHaveLength(1);
 
       expect(prisma.__tx.transaction.create).toHaveBeenCalledTimes(2);
@@ -223,21 +231,22 @@ describe('TransfersService', () => {
   });
 
   describe('executeTransfer — fərqli valyuta', () => {
-    it('exchangeRate göndərilməyibsə BadRequestException atır', async () => {
-      const debit = activeAccount({ id: 1, currency: 'AZN', balance: 1000 });
-      const credit = activeAccount({ id: 2, userId: 10, currency: 'USD' });
+    it('məzənnə əlçatan deyilsə köçürmə edilmir', async () => {
       prisma.account.findUnique
-        .mockResolvedValueOnce(debit)
-        .mockResolvedValueOnce(credit);
+        .mockResolvedValueOnce(activeAccount({ id: 1, currency: 'AZN' }))
+        .mockResolvedValueOnce(activeAccount({ id: 2, currency: 'USD' }));
+      rates.getTransferRate.mockRejectedValueOnce(
+        new ServiceUnavailableException(),
+      );
 
       await expect(
         service.create(10, {
           debitAccountId: 1,
           creditAccountId: 2,
           amount: 100,
-          // exchangeRate göndərilmir
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ServiceUnavailableException);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
     it('komissiya və konvertasiya düzgün hesablanır', async () => {
@@ -260,12 +269,13 @@ describe('TransfersService', () => {
         debitAccountId: 1,
         creditAccountId: 2,
         amount: 100,
-        exchangeRate: 0.588,
+        exchangeRate: 9000, // client manipulyasiyası: nəzərə alınmamalıdır
       });
 
       expect(result.fee).toBe(1);
       expect(result.finalAmount).toBeCloseTo(58.21, 2);
       expect(result.exchangeRate).toBe(0.588);
+      expect(rates.getTransferRate).toHaveBeenCalledWith('AZN', 'USD');
     });
   });
 });

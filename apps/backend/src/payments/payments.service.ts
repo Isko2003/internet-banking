@@ -9,7 +9,9 @@ import { CheckDebtDto } from './dto/check-debt.dto';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CardsService } from '../cards/cards.service';
-import { Payment } from '@prisma/client';
+import { Payment, Prisma } from '@prisma/client';
+
+const PAYMENT_CURRENCY = 'AZN';
 
 @Injectable()
 export class PaymentsService {
@@ -73,6 +75,13 @@ export class PaymentsService {
       throw new BadRequestException('Hesab aktiv deyil');
     }
 
+    // Borc məbləğləri AZN-dir; başqa valyutadan eyni rəqəmi çıxmaq olmaz
+    if (debitAccount.currency !== PAYMENT_CURRENCY) {
+      throw new BadRequestException(
+        `Ödəniş yalnız ${PAYMENT_CURRENCY} hesabından mümkündür`,
+      );
+    }
+
     const provider = await this.prisma.paymentProvider.findUnique({
       where: { id: dto.providerId },
     });
@@ -80,26 +89,32 @@ export class PaymentsService {
       throw new NotFoundException('Provayder tapılmadı');
     }
 
-    if (Number(debitAccount.balance) < dto.amount) {
+    const amount = new Prisma.Decimal(dto.amount);
+    if (new Prisma.Decimal(debitAccount.balance).lt(amount)) {
       throw new BadRequestException('Balans kifayət etmir');
-    }
-
-    if (dto.cardId) {
-      await this.cardsService.assertWithinDailyLimit(
-        userId,
-        dto.cardId,
-        dto.amount,
-      );
     }
 
     const result = await this.prisma.$transaction(async (tx) => {
       const debitUpdate = await tx.account.updateMany({
-        where: { id: debitAccount.id, balance: { gte: dto.amount } },
-        data: { balance: { decrement: dto.amount } },
+        where: { id: debitAccount.id, balance: { gte: amount } },
+        data: { balance: { decrement: amount } },
       });
 
       if (debitUpdate.count === 0) {
         throw new BadRequestException('Balans kifayət etmir');
+      }
+
+      // Yuxarıdakı UPDATE hesab sətrini commit-ə qədər kilidləyir, ona görə
+      // eyni hesabdan paralel ödənişlər limiti növbə ilə yoxlayır.
+      // Limit aşılsa, xəta bütün transaction-ı (balans daxil) geri qaytarır.
+      if (dto.cardId) {
+        await this.cardsService.assertWithinDailyLimit(
+          tx,
+          userId,
+          dto.cardId,
+          debitAccount.id,
+          amount,
+        );
       }
 
       const payment = await tx.payment.create({
@@ -109,7 +124,7 @@ export class PaymentsService {
           category: provider.category,
           providerName: provider.name,
           fields: dto.fields,
-          amount: dto.amount,
+          amount,
           description: dto.description || `${provider.name} ödənişi`,
           status: 'completed',
         },
@@ -120,7 +135,7 @@ export class PaymentsService {
           accountId: debitAccount.id,
           cardId: dto.cardId,
           type: 'expense',
-          amount: dto.amount,
+          amount,
           currency: debitAccount.currency,
           category: provider.category,
           description: dto.description || `${provider.name} ödənişi`,

@@ -6,6 +6,7 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
+import { IsMoney } from '../../common/money';
 
 export class CreateTransferDto {
   @IsInt()
@@ -14,10 +15,13 @@ export class CreateTransferDto {
   @IsInt()
   creditAccountId: number;
 
-  @IsNumber()
-  @IsPositive()
+  @IsMoney()
   amount: number;
 
+  /**
+   * @deprecated Server bu dəyəri nəzərə almır. Frontend göndərməyi dayandırandan
+   * sonra silinəcək (indi silinsə, köhnə frontend 400 alar).
+   */
   @IsOptional()
   @IsNumber()
   @IsPositive()

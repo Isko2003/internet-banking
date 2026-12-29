@@ -1,12 +1,11 @@
 import {
   IsInt,
-  IsNumber,
   IsObject,
   IsOptional,
-  IsPositive,
   IsString,
   MaxLength,
 } from 'class-validator';
+import { IsMoney } from '../../common/money';
 
 export class CreatePaymentDto {
   @IsInt()
@@ -22,8 +21,7 @@ export class CreatePaymentDto {
   @IsObject()
   fields: Record<string, string>;
 
-  @IsNumber()
-  @IsPositive()
+  @IsMoney()
   amount: number;
 
   @IsOptional()

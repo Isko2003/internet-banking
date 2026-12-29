@@ -8,7 +8,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserTransferDto } from './dto/create-user-transfer.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { OtpService } from '../otp/otp.service';
-import { UserTransfer } from '@prisma/client';
+import { Prisma, UserTransfer } from '@prisma/client';
+import { roundMoney } from '../common/money';
 
 const USER_TRANSFER_FEE_RATE = 0.02;
 const OTP_PURPOSE = 'user-transfer';
@@ -69,10 +70,11 @@ export class UserTransfersService {
       OTP_PURPOSE,
     );
 
-    const fee = Math.round(dto.amount * USER_TRANSFER_FEE_RATE * 100) / 100;
-    const totalDebit = dto.amount + fee;
+    const amount = new Prisma.Decimal(dto.amount);
+    const fee = roundMoney(amount.mul(USER_TRANSFER_FEE_RATE));
+    const totalDebit = amount.plus(fee);
 
-    if (Number(debitAccount.balance) < totalDebit) {
+    if (new Prisma.Decimal(debitAccount.balance).lt(totalDebit)) {
       throw new BadRequestException('Balans kifayət deyil');
     }
 

@@ -6,6 +6,7 @@ import {
 import { Prisma, Transaction } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { QueryTransactionDto } from './dto/query-transaction.dto';
+import { dateRangeFilter } from '../common/bank-time';
 
 @Injectable()
 export class TransactionsService {
@@ -46,10 +47,7 @@ export class TransactionsService {
       accountId: query.accountId ? query.accountId : { in: accountIds },
       status: query.status,
       category: query.category,
-      date: {
-        gte: query.dateFrom ? new Date(query.dateFrom) : undefined,
-        lte: query.dateTo ? new Date(query.dateTo) : undefined,
-      },
+      date: dateRangeFilter(query.dateFrom, query.dateTo),
       amount: {
         gte: query.minAmount,
         lte: query.maxAmount,

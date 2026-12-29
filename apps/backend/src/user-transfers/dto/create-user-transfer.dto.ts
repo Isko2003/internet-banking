@@ -3,12 +3,11 @@ import {
   IsIn,
   IsInt,
   IsNotEmpty,
-  IsNumber,
   IsOptional,
-  IsPositive,
   IsString,
   MaxLength,
 } from 'class-validator';
+import { IsMoney } from '../../common/money';
 
 export class CreateUserTransferDto {
   @IsInt()
@@ -26,8 +25,7 @@ export class CreateUserTransferDto {
   @MaxLength(150)
   recipientName: string;
 
-  @IsNumber()
-  @IsPositive()
+  @IsMoney()
   amount: number;
 
   @IsOptional()

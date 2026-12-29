@@ -12,7 +12,7 @@ import { Account } from '@prisma/client';
 const IBAN_GENERATION_MAX_ATTEMPTS = 5;
 
 function generateIban(): string {
-    const checkDigits = randomInt(10, 99);
+  const checkDigits = randomInt(10, 99);
   let accountDigits = '';
   for (let i = 0; i < 16; i++) {
     accountDigits += randomInt(0, 10).toString();
