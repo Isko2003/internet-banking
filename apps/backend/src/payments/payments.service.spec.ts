@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import {
   BadRequestException,
   ForbiddenException,
@@ -7,6 +8,7 @@ import {
 import { PaymentsService } from './payments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { CardsService } from '../cards/cards.service';
 
 function createPrismaMock() {
   const tx = {
@@ -66,6 +68,10 @@ describe('PaymentsService', () => {
       providers: [
         PaymentsService,
         { provide: PrismaService, useValue: prisma },
+        {
+          provide: CardsService,
+          useValue: { assertWithinDailyLimit: jest.fn() },
+        },
         { provide: NotificationsService, useValue: notifications },
       ],
     }).compile();
@@ -137,6 +143,22 @@ describe('PaymentsService', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
+    it('AZN olmayan hesabdan ödənişi rədd edir', async () => {
+      prisma.account.findUnique.mockResolvedValueOnce(
+        activeAccount({ currency: 'USD' }),
+      );
+
+      await expect(
+        service.pay(10, {
+          debitAccountId: 1,
+          providerId: 5,
+          amount: 20,
+          fields: {},
+        }),
+      ).rejects.toThrow('yalnız AZN');
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
     it('provayder tapılmayanda NotFoundException atır', async () => {
       prisma.account.findUnique.mockResolvedValueOnce(activeAccount());
       prisma.paymentProvider.findUnique.mockResolvedValueOnce(null);
@@ -206,8 +228,8 @@ describe('PaymentsService', () => {
 
       expect(result.transactionId).toBe(701);
       expect(prisma.__tx.account.updateMany).toHaveBeenCalledWith({
-        where: { id: 1, balance: { gte: 50 } },
-        data: { balance: { decrement: 50 } },
+        where: { id: 1, balance: { gte: new Prisma.Decimal(50) } },
+        data: { balance: { decrement: new Prisma.Decimal(50) } },
       });
       expect(notifications.createForUser).toHaveBeenCalledWith(
         10,

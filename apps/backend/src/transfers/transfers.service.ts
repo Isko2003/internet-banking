@@ -4,11 +4,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Account } from '@prisma/client';
+import { Account, Prisma, Transfer } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTransferDto } from './dto/create-transfer.dto';
 import { NotificationsService } from '../notifications/notifications.service';
-import { Transfer } from '@prisma/client';
+
+import { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
+import { roundMoney } from '../common/money';
 
 const TRANSFER_FEE_RATE = 0.01;
 
@@ -17,6 +19,7 @@ export class TransfersService {
   constructor(
     private prisma: PrismaService,
     private notificationsService: NotificationsService,
+    private exchangeRatesService: ExchangeRatesService,
   ) {}
 
   private serialize(transfer: Transfer) {
@@ -113,29 +116,31 @@ export class TransfersService {
     dto: CreateTransferDto,
   ) {
     const currenciesDiffer = debitAccount.currency !== creditAccount.currency;
-    const amount = dto.amount;
+    // Pul hesablamaları float ilə yox, Decimal ilə aparılır
+    const amount = new Prisma.Decimal(dto.amount);
 
-    if (Number(debitAccount.balance) < amount) {
+    if (new Prisma.Decimal(debitAccount.balance).lt(amount)) {
       throw new BadRequestException('Balans kifayət deyil');
     }
 
-    let exchangeRate: number | null = null;
-    if (currenciesDiffer) {
-      if (!dto.exchangeRate) {
-        throw new BadRequestException(
-          'Fərqli valyutalar arasında köçürmə üçün məzənnə tələb olunur',
-        );
-      }
-      exchangeRate = dto.exchangeRate;
-    }
+    // Məzənnəni yalnız server müəyyən edir; client-dən gələn dəyər istifadə olunmur
+    const exchangeRate = currenciesDiffer
+      ? await this.exchangeRatesService.getTransferRate(
+          debitAccount.currency,
+          creditAccount.currency,
+        )
+      : null;
 
     const fee = currenciesDiffer
-      ? Math.round(amount * TRANSFER_FEE_RATE * 100) / 100
-      : 0;
-    const afterFee = amount - fee;
-    const finalAmount = currenciesDiffer
-      ? Math.round(afterFee * (exchangeRate as number) * 100) / 100
-      : afterFee;
+      ? roundMoney(amount.mul(TRANSFER_FEE_RATE))
+      : new Prisma.Decimal(0);
+    const afterFee = amount.minus(fee);
+    const finalAmount =
+      exchangeRate !== null ? roundMoney(afterFee.mul(exchangeRate)) : afterFee;
+
+    if (finalAmount.lte(0)) {
+      throw new BadRequestException('Məbləğ köçürmə üçün çox kiçikdir');
+    }
 
     const result = await this.prisma.$transaction(async (tx) => {
       // Race condition-lardan qorunmaq üçün balansı şərtlə birlikdə azaldırıq (Faza 5-də daha da gücləndiriləcək)
@@ -196,7 +201,7 @@ export class TransfersService {
 
     await this.notificationsService.createForUser(
       debitAccount.userId,
-      `${amount} ${debitAccount.currency} məbləğində köçürmə uğurla tamamlandı`,
+      `${dto.amount} ${debitAccount.currency} məbləğində köçürmə uğurla tamamlandı`,
       'transaction',
     );
 

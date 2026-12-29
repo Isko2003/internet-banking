@@ -121,10 +121,12 @@
             class="w-full px-3 py-2.5 border border-line rounded-lg text-sm text-ink focus:outline-none focus:ring-2 focus:ring-mint focus:border-transparent transition-shadow"
           >
             <option [ngValue]="null">Seçin</option>
-            @for (account of accounts(); track account.id) {
+            @for (account of payableAccounts(); track account.id) {
               <option [ngValue]="account.id">
                 {{ account.name }} ({{ account.balance }} {{ account.currency }})
               </option>
+            } @empty {
+              <option disabled>AZN hesabı yoxdur</option>
             }
           </select>
         </div>

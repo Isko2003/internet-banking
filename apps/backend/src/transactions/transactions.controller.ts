@@ -1,5 +1,6 @@
 import {
   Controller,
+  DefaultValuePipe,
   Get,
   Param,
   ParseIntPipe,
@@ -27,11 +28,11 @@ export class TransactionsController {
   @Get('recent')
   findRecent(
     @CurrentUser() user: { id: number },
-    @Query('limit') limit?: number,
+    @Query('limit', new DefaultValuePipe(5), ParseIntPipe) limit: number,
   ) {
     return this.transactionsService.findRecent(
       user.id,
-      limit ? Number(limit) : 5,
+      Math.min(Math.max(limit, 1), 50),
     );
   }
 

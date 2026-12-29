@@ -3,9 +3,11 @@ import {
   IsIn,
   IsInt,
   IsISO8601,
+  IsNumber,
   IsOptional,
   IsPositive,
   IsString,
+  Max,
   Min,
 } from 'class-validator';
 import { TransactionStatus } from '@prisma/client';
@@ -21,6 +23,8 @@ export class QueryTransactionDto {
   @Type(() => Number)
   @IsInt()
   @IsPositive()
+  // Frontend dashboard/analytics üçün 1000 istəyir
+  @Max(1000)
   limit?: number = 10;
 
   @IsOptional()
@@ -50,10 +54,14 @@ export class QueryTransactionDto {
 
   @IsOptional()
   @Type(() => Number)
+  @IsNumber()
+  @Min(0)
   minAmount?: number;
 
   @IsOptional()
   @Type(() => Number)
+  @IsNumber()
+  @Min(0)
   maxAmount?: number;
 
   @IsOptional()

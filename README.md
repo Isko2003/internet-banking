@@ -247,3 +247,17 @@ Təmiz commit tarixçəsi və rahat code review üçün **Conventional Commits**
 ## 📄 Lisenziya
 
 Bu, İntern Front-end Developer proqramı çərçivəsində hazırlanan tədris/öyrənmə layihəsidir. Kommersiya məqsədi daşımır.
+
+## Backend konfiqurasiyası
+
+1. `apps/backend/.env.example` faylını `apps/backend/.env` adı ilə köçürün və dəyərləri doldurun. `JWT_EXPIRES_IN` daxil olmaqla bütün məcburi dəyişənlər olmasa, backend işə düşmür.
+2. Migration-ları tətbiq edin (`apps/backend` qovluğunda): `npx prisma migrate deploy`
+3. İşə salın (root qovluqda): `npm run dev:backend` və `npm run dev:frontend`
+
+### Production deploy ardıcıllığı
+
+1. Env dəyişənlərini yoxlayın.
+2. Production bazasına `npx prisma migrate deploy` tətbiq edin.
+3. Backend-i, sonra frontend-i deploy edin.
+
+> Bu layihə tədris məqsədli simulyasiyadır, real bank deyil.

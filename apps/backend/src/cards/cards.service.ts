@@ -4,7 +4,8 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { Card } from '@prisma/client';
+import { Card, Prisma } from '@prisma/client';
+import { startOfBankDay } from '../common/bank-time';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCardDto } from './dto/create-card.dto';
 
@@ -74,12 +75,18 @@ export class CardsService {
     return this.serialize(updated);
   }
 
+  /**
+   * Debit transaction daxilində çağırılmalıdır (`db` = tx), əks halda paralel
+   * ödənişlər limiti birlikdə aşa bilər.
+   */
   async assertWithinDailyLimit(
+    db: Prisma.TransactionClient,
     userId: number,
     cardId: number,
-    amount: number,
+    accountId: number,
+    amount: Prisma.Decimal,
   ): Promise<void> {
-    const card = await this.prisma.card.findUnique({ where: { id: cardId } });
+    const card = await db.card.findUnique({ where: { id: cardId } });
 
     if (!card) {
       throw new NotFoundException('Kart tapılmadı');
@@ -87,28 +94,28 @@ export class CardsService {
     if (card.userId !== userId) {
       throw new ForbiddenException('Bu karta giriş icazəniz yoxdur');
     }
+    if (card.accountId !== accountId) {
+      throw new BadRequestException('Kart seçilmiş hesaba bağlı deyil');
+    }
     if (card.status !== 'active') {
       throw new BadRequestException('Kart aktiv deyil');
     }
 
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-
-    const todaysSpend = await this.prisma.transaction.aggregate({
+    const todaysSpend = await db.transaction.aggregate({
       where: {
         cardId: card.id,
         type: 'expense',
         status: 'completed',
-        date: { gte: startOfDay },
+        date: { gte: startOfBankDay() },
       },
       _sum: { amount: true },
     });
 
-    const spentToday = Number(todaysSpend._sum.amount ?? 0);
-    const dailyLimit = Number(card.dailyLimit);
+    const spentToday = new Prisma.Decimal(todaysSpend._sum.amount ?? 0);
+    const dailyLimit = new Prisma.Decimal(card.dailyLimit);
 
-    if (spentToday + amount > dailyLimit) {
-      const remaining = Math.max(dailyLimit - spentToday, 0);
+    if (spentToday.plus(amount).gt(dailyLimit)) {
+      const remaining = Prisma.Decimal.max(dailyLimit.minus(spentToday), 0);
       throw new BadRequestException(
         `Gündəlik kart limiti aşılıb. Bu gün üçün qalıq limit: ${remaining.toFixed(2)}`,
       );

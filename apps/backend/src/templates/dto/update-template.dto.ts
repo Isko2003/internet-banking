@@ -1,12 +1,11 @@
 import {
   IsBoolean,
   IsInt,
-  IsNumber,
   IsOptional,
-  IsPositive,
   IsString,
   MaxLength,
 } from 'class-validator';
+import { IsMoney } from '../../common/money';
 
 export class UpdateTemplateDto {
   @IsOptional()
@@ -18,8 +17,7 @@ export class UpdateTemplateDto {
   creditAccountId?: number;
 
   @IsOptional()
-  @IsNumber()
-  @IsPositive()
+  @IsMoney()
   amount?: number;
 
   @IsOptional()

@@ -6,11 +6,11 @@ import { Account } from '../../core/models/account.model';
 import { differentAccountsValidator } from '../../core/validators/different-accounts.validator';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ExchangeRateService } from '../../core/services/exchange-rate.service';
-import { sufficientBalanceValidator } from '../../core/validators/sufficient-balance.validator';
 import { Transfer } from '../../core/models/transfer.model';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { Router, RouterLink } from '@angular/router';
 import { TransferTemplate } from '../../core/models/transfer-template.model';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-transfers',
@@ -43,7 +43,6 @@ export class Transfers {
     },
     {
       validators: differentAccountsValidator(),
-      asyncValidators: sufficientBalanceValidator(this.accountService),
     },
   );
 
@@ -103,7 +102,7 @@ export class Transfers {
   });
 
   onSubmit() {
-    if (this.transferForm.invalid || this.transferForm.pending || this.insufficientBalance()) {
+    if (this.transferForm.invalid || this.insufficientBalance()) {
       this.transferForm.markAllAsTouched();
       return;
     }
@@ -127,7 +126,6 @@ export class Transfers {
         creditAccountId: values.creditAccountId!,
         amount: values.amount!,
         comment: values.comment || '',
-        exchangeRate: this.exchangeRate() ?? undefined,
       })
       .subscribe({
         next: (result) => {
@@ -136,8 +134,13 @@ export class Transfers {
           this.refreshAccountBalances();
           console.log(this.completedTransfer());
         },
-        error: () => {
-          this.submitError.set('Köçürmə uğursuz oldu. Yenidən cəhd edin.');
+        error: (err: HttpErrorResponse) => {
+          const message = err.error?.message;
+
+          this.submitError.set(
+            typeof message === 'string' ? message : 'Köçürmə uğursuz oldu. Yenidən cəhd edin.',
+          );
+
           this.isSubmitting.set(false);
         },
       });

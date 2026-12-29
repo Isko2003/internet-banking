@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { XMLParser } from 'fast-xml-parser';
 
 interface CbarValute {
@@ -6,6 +11,15 @@ interface CbarValute {
   Nominal: number | string;
   Name: string;
   Value: number | string;
+}
+
+interface CbarBlock {
+  '@_Type': string;
+  Valute?: CbarValute | CbarValute[];
+}
+
+interface CbarDocument {
+  ValCurs?: { ValType?: CbarBlock | CbarBlock[] };
 }
 
 const STATIC_FALLBACK_RATES: Record<string, number> = {
@@ -22,6 +36,8 @@ const SUPPORTED_CURRENCIES = Object.keys(STATIC_FALLBACK_RATES);
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const MAX_LOOKBACK_DAYS = 5;
 const FETCH_TIMEOUT_MS = 5000;
+// Pul əməliyyatında istifadə oluna biləcək məzənnənin maksimum yaşı
+const MAX_TRANSFER_RATE_AGE_MS = 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class ExchangeRatesService {
@@ -59,6 +75,25 @@ export class ExchangeRatesService {
     }
 
     return { base: normalizedBase, rates, asOf: this.cachedSourceDate };
+  }
+
+  /**
+   * Köçürmələrdə istifadə olunan məzənnə: 1 `from` = X `to`.
+   * Statik fallback və ya köhnəlmiş cache ilə pul hərəkət etdirilmir.
+   */
+  async getTransferRate(from: string, to: string): Promise<number> {
+    const { rates, asOf } = await this.getRates(from);
+    const rate = rates[to.toUpperCase()];
+
+    const isOutdated = Date.now() - this.cachedAt > MAX_TRANSFER_RATE_AGE_MS;
+
+    if (!asOf || isOutdated || !rate) {
+      throw new ServiceUnavailableException(
+        'Valyuta məzənnəsi hazırda əlçatan deyil, bir qədər sonra yenidən cəhd edin',
+      );
+    }
+
+    return rate;
   }
 
   private async ensureFreshRates(): Promise<void> {
@@ -117,7 +152,7 @@ export class ExchangeRatesService {
       if (!response.ok) return null;
 
       const xml = await response.text();
-      const parsed = this.xmlParser.parse(xml);
+      const parsed = this.xmlParser.parse(xml) as CbarDocument;
       const valTypes = parsed?.ValCurs?.ValType;
       if (!valTypes) return null;
 
