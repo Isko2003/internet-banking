@@ -281,11 +281,13 @@ model OtpSession {
   userId    Int
   user      User   @relation(fields: [userId], references: [id])
 
-  codeHash String
-  purpose  String
-  verified Boolean @default(false)
-  consumed Boolean @default(false)
-  attempts Int     @default(0)
+  codeHash    String
+  purpose     String
+  // SHA-256 of the operation the code confirms (null for login)
+  payloadHash String?
+  verified    Boolean @default(false)
+  consumed    Boolean @default(false)
+  attempts    Int     @default(0)
 
   expiresAt DateTime
   createdAt DateTime @default(now())
