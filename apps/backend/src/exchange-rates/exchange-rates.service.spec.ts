@@ -47,10 +47,8 @@ describe('ExchangeRatesService.getTransferRate', () => {
     );
   });
 
-  it('rejects a source date older than 24 hours even when the cache is fresh', async () => {
-    const previousDate = new Date('2026-12-30T12:00:00.000Z');
-
-    jest.setSystemTime(previousDate);
+  it('accepts the latest published rate from a previous day', async () => {
+    jest.setSystemTime(new Date('2026-12-30T12:00:00.000Z'));
 
     fetchMock.mockImplementation((input) => {
       const url = String(input);
@@ -64,50 +62,23 @@ describe('ExchangeRatesService.getTransferRate', () => {
 
     const service = new ExchangeRatesService();
 
-    await expect(service.getTransferRate('AZN', 'USD')).rejects.toThrow(
-      ServiceUnavailableException,
+    await expect(service.getTransferRate('AZN', 'USD')).resolves.toBeCloseTo(
+      0.588235,
+      5,
     );
   });
 
-  it('rejects an invalid source date format', () => {
-    const service = new ExchangeRatesService();
-
-    const parseDate = Reflect.get(service, 'getSourceDateTimestamp') as (
-      asOf: string | null,
-    ) => number | null;
-
-    expect(parseDate('2026-12-29')).toBeNull();
-    expect(parseDate('invalid')).toBeNull();
-    expect(parseDate(null)).toBeNull();
-  });
-
-  it('rejects an impossible calendar date', () => {
-    const service = new ExchangeRatesService();
-
-    const parseDate = Reflect.get(service, 'getSourceDateTimestamp') as (
-      asOf: string | null,
-    ) => number | null;
-
-    expect(parseDate('32.12.2026')).toBeNull();
-    expect(parseDate('29.02.2026')).toBeNull();
-    expect(parseDate('00.12.2026')).toBeNull();
-  });
-
-  it('rejects a future source date', () => {
-    const service = new ExchangeRatesService();
-
-    const parseDate = Reflect.get(service, 'getSourceDateTimestamp') as (
-      asOf: string | null,
-    ) => number | null;
-
-    const futureTimestamp = parseDate('30.12.2026');
-
-    expect(futureTimestamp).not.toBeNull();
-    expect(futureTimestamp!).toBeGreaterThan(Date.now());
-
+  it('rejects a cache older than 24 hours when CBAR is unreachable', async () => {
     cbarUp();
+    const service = new ExchangeRatesService();
 
-    // The future-date rejection is verified directly by the timestamp
-    // calculation; the production method also rejects negative source age.
+    await service.getTransferRate('AZN', 'USD');
+
+    cbarDown();
+    jest.advanceTimersByTime(25 * 60 * 60 * 1000);
+
+    await expect(service.getTransferRate('AZN', 'USD')).rejects.toThrow(
+      ServiceUnavailableException,
+    );
   });
 });

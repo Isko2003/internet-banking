@@ -52,30 +52,6 @@ export class ExchangeRatesService {
     return SUPPORTED_CURRENCIES;
   }
 
-  private getSourceDateTimestamp(asOf: string | null): number | null {
-    if (!asOf) return null;
-
-    const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(asOf);
-    if (!match) return null;
-
-    const day = Number(match[1]);
-    const month = Number(match[2]);
-    const year = Number(match[3]);
-
-    const timestamp = Date.UTC(year, month - 1, day);
-    const date = new Date(timestamp);
-
-    if (
-      date.getUTCFullYear() !== year ||
-      date.getUTCMonth() !== month - 1 ||
-      date.getUTCDate() !== day
-    ) {
-      return null;
-    }
-
-    return timestamp;
-  }
-
   async getRates(base: string): Promise<{
     base: string;
     rates: Record<string, number>;
@@ -109,16 +85,9 @@ export class ExchangeRatesService {
     const { rates, asOf } = await this.getRates(from);
     const rate = rates[to.toUpperCase()];
 
-    const sourceTimestamp = this.getSourceDateTimestamp(asOf);
-    const sourceAge =
-      sourceTimestamp === null ? null : Date.now() - sourceTimestamp;
+    const isOutdated = Date.now() - this.cachedAt > MAX_TRANSFER_RATE_AGE_MS;
 
-    const isOutdated =
-      sourceAge === null ||
-      sourceAge < 0 ||
-      sourceAge > MAX_TRANSFER_RATE_AGE_MS;
-
-    if (isOutdated || !rate || !Number.isFinite(rate) || rate <= 0) {
+    if (!asOf || isOutdated || !rate) {
       throw new ServiceUnavailableException(
         'Valyuta məzənnəsi hazırda əlçatan deyil, bir qədər sonra yenidən cəhd edin',
       );
