@@ -6,6 +6,8 @@ import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 
 async function bootstrap() {
+  const databaseUrl = process.env.DATABASE_URL;
+  if (databaseUrl) console.log('DB host:', new URL(databaseUrl).hostname);
   const app = await NestFactory.create(AppModule);
 
   app.use(
