@@ -8,8 +8,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserTransferDto } from './dto/create-user-transfer.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { OtpService } from '../otp/otp.service';
-import { Prisma, UserTransfer } from '@prisma/client';
+import { Prisma, UserTransfer, Account } from '@prisma/client';
 import { roundMoney } from '../common/money';
+import { randomUUID } from 'node:crypto';
+import { isBankIban } from '../common/iban';
 
 const USER_TRANSFER_FEE_RATE = 0.02;
 const OTP_PURPOSE = 'user-transfer';
@@ -28,6 +30,41 @@ export class UserTransfersService {
       amount: Number(userTransfer.amount),
       fee: Number(userTransfer.fee),
     };
+  }
+
+  // Returns the account to credit, or null when the recipient is external.
+  // Card numbers are stored masked, so only IBANs can be matched.
+  private async findInternalRecipient(
+    dto: CreateUserTransferDto,
+    debitAccount: Account,
+  ): Promise<Account | null> {
+    if (dto.recipientType !== 'iban') return null;
+
+    const iban = dto.recipientIdentifier.replace(/\s/g, '').toUpperCase();
+    const recipient = await this.prisma.account.findUnique({
+      where: { iban },
+    });
+
+    if (!recipient) {
+      // An unknown IBAN of this bank would make the money disappear
+      if (isBankIban(iban)) {
+        throw new BadRequestException('Alıcı hesab tapılmadı');
+      }
+      return null;
+    }
+    if (recipient.userId === debitAccount.userId) {
+      throw new BadRequestException(
+        'Öz hesablarınız üçün "Köçürmələr" bölməsindən istifadə edin',
+      );
+    }
+    if (recipient.status !== 'active') {
+      throw new BadRequestException('Alıcı hesab aktiv deyil');
+    }
+    if (recipient.currency !== debitAccount.currency) {
+      throw new BadRequestException('Alıcı hesabın valyutası fərqlidir');
+    }
+
+    return recipient;
   }
 
   async findAllForUser(userId: number) {
@@ -64,12 +101,6 @@ export class UserTransfersService {
       throw new BadRequestException('Hesab aktiv deyil');
     }
 
-    await this.otpService.consumeVerifiedSession(
-      userId,
-      dto.otpSessionId,
-      OTP_PURPOSE,
-    );
-
     const amount = new Prisma.Decimal(dto.amount);
     const fee = roundMoney(amount.mul(USER_TRANSFER_FEE_RATE));
     const totalDebit = amount.plus(fee);
@@ -78,14 +109,48 @@ export class UserTransfersService {
       throw new BadRequestException('Balans kifayət deyil');
     }
 
-    const result = await this.prisma.$transaction(async (tx) => {
-      const debitUpdate = await tx.account.updateMany({
-        where: { id: debitAccount.id, balance: { gte: totalDebit } },
-        data: { balance: { decrement: totalDebit } },
-      });
+    const recipient = await this.findInternalRecipient(dto, debitAccount);
 
-      if (debitUpdate.count === 0) {
-        throw new BadRequestException('Balans kifayət deyil');
+    await this.otpService.consumeVerifiedSession(
+      userId,
+      dto.otpSessionId,
+      OTP_PURPOSE,
+    );
+
+    const operationId = randomUUID();
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const debit = async () => {
+        const debitUpdate = await tx.account.updateMany({
+          where: { id: debitAccount.id, balance: { gte: totalDebit } },
+          data: { balance: { decrement: totalDebit } },
+        });
+
+        if (debitUpdate.count === 0) {
+          throw new BadRequestException('Balans kifayət deyil');
+        }
+      };
+
+      const credit = async () => {
+        if (!recipient) return;
+
+        const creditUpdate = await tx.account.updateMany({
+          where: { id: recipient.id, status: 'active' },
+          data: { balance: { increment: amount } },
+        });
+
+        if (creditUpdate.count === 0) {
+          throw new BadRequestException('Alıcı hesab aktiv deyil');
+        }
+      };
+
+      // Lock account rows in id order to reduce deadlocks.
+      if (recipient && recipient.id < debitAccount.id) {
+        await credit();
+        await debit();
+      } else {
+        await debit();
+        await credit();
       }
 
       const userTransfer = await tx.userTransfer.create({
@@ -101,6 +166,7 @@ export class UserTransfersService {
           purpose: dto.purpose,
           saveRecipient: dto.saveRecipient ?? false,
           status: 'completed',
+          operationId,
         },
       });
 
@@ -113,8 +179,39 @@ export class UserTransfersService {
           category: 'transfer',
           description: dto.purpose || `Köçürmə (${dto.recipientName})`,
           status: 'completed',
+          operationId,
         },
       });
+
+      if (fee.gt(0)) {
+        await tx.transaction.create({
+          data: {
+            accountId: debitAccount.id,
+            type: 'expense',
+            amount: fee,
+            currency: debitAccount.currency,
+            category: 'fee',
+            description: 'Köçürmə komissiyası',
+            status: 'completed',
+            operationId,
+          },
+        });
+      }
+
+      if (recipient) {
+        await tx.transaction.create({
+          data: {
+            accountId: recipient.id,
+            type: 'income',
+            amount,
+            currency: recipient.currency,
+            category: 'transfer',
+            description: dto.purpose || 'Daxil olan köçürmə',
+            status: 'completed',
+            operationId,
+          },
+        });
+      }
 
       return { ...userTransfer, transactionId: transaction.id };
     });
@@ -124,6 +221,14 @@ export class UserTransfersService {
       `${dto.recipientName} adına ${dto.amount} ${debitAccount.currency} köçürüldü`,
       'transaction',
     );
+
+    if (recipient) {
+      await this.notificationsService.createForUser(
+        recipient.userId,
+        `Hesabınıza ${dto.amount} ${recipient.currency} daxil oldu`,
+        'transaction',
+      );
+    }
 
     return this.serialize(result);
   }

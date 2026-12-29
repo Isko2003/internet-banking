@@ -5,12 +5,17 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { luhnValidator } from '../../core/validators/luhn.validator';
 import { ibanValidator } from '../../core/validators/iban.validator';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { interval, startWith, take } from 'rxjs';
+import { interval, startWith, Subscription, take } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { OtpService } from '../../core/services/otp.service';
 import { UserTransfer } from '../../core/models/transfer-to-user-model';
 import { UserTransferService } from '../../core/services/user-transfer.service';
 import { OtpInput } from '../../shared/components/otp-input/otp-input';
 import { RouterLink } from '@angular/router';
+
+const FEE_PERCENT = 2;
+const UNKNOWN_RESULT_MESSAGE =
+  'Əməliyyatın nəticəsi məlum deyil. Təkrar göndərməzdən əvvəl əməliyyat tarixçəsini yoxlayın.';
 
 @Component({
   selector: 'app-transfer-to-user',
@@ -23,11 +28,13 @@ export class TransferToUser {
   private accountService = inject(AccountService);
   private otpService = inject(OtpService);
   private userTransferService = inject(UserTransferService);
+  private resendTimer?: Subscription;
 
   accounts = signal<Account[]>([]);
   step = signal<'form' | 'otp' | 'success'>('form');
   sessionId = signal<string | null>(null);
   otpError = signal<string | null>(null);
+  formError = signal<string | null>(null);
   resendCooldown = signal(0);
   isVerifying = signal(false);
   completedTransfer = signal<UserTransfer | null>(null);
@@ -51,10 +58,19 @@ export class TransferToUser {
       this.transferUserForm.markAllAsTouched();
       return;
     }
-    this.otpService.sendOtp('user-transfer').subscribe((res) => {
-      this.sessionId.set(res.sessionId);
-      this.step.set('otp');
-      this.startResendCooldown();
+    this.formError.set(null);
+    this.otpError.set(null);
+    this.otpForm.reset();
+
+    this.otpService.sendOtp('user-transfer').subscribe({
+      next: (res) => {
+        this.sessionId.set(res.sessionId);
+        this.step.set('otp');
+        this.startResendCooldown();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.formError.set(this.errorMessage(err, 'Kod göndərilmədi. Yenidən cəhd edin.'));
+      },
     });
   }
 
@@ -68,9 +84,10 @@ export class TransferToUser {
   }
 
   private startResendCooldown() {
+    this.resendTimer?.unsubscribe();
     this.resendCooldown.set(30);
 
-    interval(1000)
+    this.resendTimer = interval(1000)
       .pipe(take(30))
       .subscribe(() => {
         this.resendCooldown.update((v) => v - 1);
@@ -115,9 +132,9 @@ export class TransferToUser {
               this.isVerifying.set(false);
               this.step.set('success');
             },
-            error: () => {
+            error: (err: HttpErrorResponse) => {
               this.isVerifying.set(false);
-              this.otpError.set('Köçürmə uğursuz oldu');
+              this.showTransferError(err);
             },
           });
       },
@@ -126,6 +143,21 @@ export class TransferToUser {
         this.otpError.set(err.error?.message || 'Yanlış kod');
       },
     });
+  }
+
+  private showTransferError(err: HttpErrorResponse) {
+    const isUnknown = err.status === 0 || err.status >= 500;
+
+    this.formError.set(
+      isUnknown ? UNKNOWN_RESULT_MESSAGE : this.errorMessage(err, 'Köçürmə uğursuz oldu'),
+    );
+    this.otpForm.reset();
+    this.step.set('form');
+  }
+
+  private errorMessage(err: HttpErrorResponse, fallback: string): string {
+    const message = err.error?.message;
+    return typeof message === 'string' ? message : fallback;
   }
 
   detectBank(cardNumber: string): string {
@@ -156,21 +188,12 @@ export class TransferToUser {
     initialValue: this.transferUserForm.value,
   });
 
-  fee = computed(() => {
-    const amount = this.formValues()?.amount;
-    if (!amount) return 0;
+  private amountInCents = computed(() => Math.round((this.formValues()?.amount ?? 0) * 100));
+  private feeInCents = computed(() => Math.round((this.amountInCents() * FEE_PERCENT) / 100));
 
-    return Math.round(amount * 0.02 * 100) / 100;
-  });
+  fee = computed(() => this.feeInCents() / 100);
 
-  finalAmount = computed(() => {
-    const amount = this.formValues()?.amount;
-    const fee = this.fee();
-
-    if (!amount) return 0;
-
-    return Math.round((amount - fee) * 100) / 100;
-  });
+  totalDebit = computed(() => (this.amountInCents() + this.feeInCents()) / 100);
 
   constructor() {
     this.accountService.getAccounts().subscribe((accounts) => {

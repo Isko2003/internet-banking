@@ -272,6 +272,28 @@ describe('TransfersService', () => {
         exchangeRate: 9000, // client manipulyasiyası: nəzərə alınmamalıdır
       });
 
+      const entries = (
+        prisma.__tx.transaction.create.mock.calls as [
+          {
+            data: {
+              type: string;
+              category: string;
+              amount: Prisma.Decimal;
+              operationId: string;
+            };
+          },
+        ][]
+      ).map(([arg]) => arg.data);
+
+      const expenses = entries.filter((e) => e.type === 'expense');
+
+      expect(expenses.map((e) => [e.category, Number(e.amount)])).toEqual([
+        ['transfer', 99],
+        ['fee', 1],
+      ]);
+      expect(entries[0].operationId).toEqual(expect.any(String));
+      expect(new Set(entries.map((e) => e.operationId)).size).toBe(1);
+
       expect(result.fee).toBe(1);
       expect(result.finalAmount).toBeCloseTo(58.21, 2);
       expect(result.exchangeRate).toBe(0.588);

@@ -11,6 +11,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 
 import { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
 import { roundMoney } from '../common/money';
+import { randomUUID } from 'node:crypto';
 
 const TRANSFER_FEE_RATE = 0.01;
 
@@ -22,7 +23,7 @@ export class TransfersService {
     private exchangeRatesService: ExchangeRatesService,
   ) {}
 
-  private serialize(transfer: Transfer) {
+  private serialize(transfer: Transfer & { transactionId?: number }) {
     return {
       ...transfer,
       amount: Number(transfer.amount),
@@ -141,9 +142,9 @@ export class TransfersService {
     if (finalAmount.lte(0)) {
       throw new BadRequestException('Məbləğ köçürmə üçün çox kiçikdir');
     }
+    const operationId = randomUUID();
 
     const result = await this.prisma.$transaction(async (tx) => {
-      // Race condition-lardan qorunmaq üçün balansı şərtlə birlikdə azaldırıq (Faza 5-də daha da gücləndiriləcək)
       const debitUpdate = await tx.account.updateMany({
         where: { id: debitAccount.id, balance: { gte: amount } },
         data: { balance: { decrement: amount } },
@@ -169,6 +170,7 @@ export class TransfersService {
           exchangeRate,
           comment: dto.comment,
           status: 'completed',
+          operationId,
         },
       });
 
@@ -176,13 +178,29 @@ export class TransfersService {
         data: {
           accountId: debitAccount.id,
           type: 'expense',
-          amount,
+          amount: afterFee,
           currency: debitAccount.currency,
           category: 'transfer',
           description: dto.comment || `Köçürmə (${creditAccount.name})`,
           status: 'completed',
+          operationId,
         },
       });
+
+      if (fee.gt(0)) {
+        await tx.transaction.create({
+          data: {
+            accountId: debitAccount.id,
+            type: 'expense',
+            amount: fee,
+            currency: debitAccount.currency,
+            category: 'fee',
+            description: 'Köçürmə komissiyası',
+            status: 'completed',
+            operationId,
+          },
+        });
+      }
 
       await tx.transaction.create({
         data: {
@@ -193,6 +211,7 @@ export class TransfersService {
           category: 'transfer',
           description: dto.comment || `Köçürmə (${debitAccount.name})`,
           status: 'completed',
+          operationId,
         },
       });
 
