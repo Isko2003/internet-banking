@@ -120,8 +120,11 @@ model Transaction {
   description String
   date        DateTime          @default(now())
   status      TransactionStatus @default(completed)
+  operationId String?           @db.Uuid
 
   createdAt DateTime @default(now())
+
+  @@index([operationId])
 }
 
 enum TransactionType {
@@ -151,6 +154,7 @@ model Transfer {
   comment      String?
   status       TransferStatus @default(completed)
   date         DateTime       @default(now())
+  operationId  String?        @db.Uuid
 
   createdAt DateTime @default(now())
 }
@@ -196,6 +200,7 @@ model UserTransfer {
   saveRecipient       Boolean        @default(false)
   status              TransferStatus @default(completed)
   date                DateTime       @default(now())
+  operationId         String?        @db.Uuid
 
   createdAt DateTime @default(now())
 }
@@ -230,6 +235,7 @@ model Payment {
   description  String
   status       TransactionStatus @default(completed)
   date         DateTime          @default(now())
+  operationId  String?           @db.Uuid
 
   createdAt DateTime @default(now())
 }
