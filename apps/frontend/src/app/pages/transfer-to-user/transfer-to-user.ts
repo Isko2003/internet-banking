@@ -62,7 +62,7 @@ export class TransferToUser {
     this.otpError.set(null);
     this.otpForm.reset();
 
-    this.otpService.sendOtp('user-transfer').subscribe({
+    this.requestOtp().subscribe({
       next: (res) => {
         this.sessionId.set(res.sessionId);
         this.step.set('otp');
@@ -77,9 +77,27 @@ export class TransferToUser {
   onResendOtp() {
     if (this.resendCooldown() > 0) return;
 
-    this.otpService.sendOtp('user-transfer').subscribe((res) => {
-      this.sessionId.set(res.sessionId);
-      this.startResendCooldown();
+    this.otpError.set(null);
+    this.requestOtp().subscribe({
+      next: (res) => {
+        this.sessionId.set(res.sessionId);
+        this.startResendCooldown();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.otpError.set(this.errorMessage(err, 'Kod göndərilmədi. Yenidən cəhd edin.'));
+      },
+    });
+  }
+
+  // The code is bound to these details, so they are sent with the request for it
+  private requestOtp() {
+    const values = this.transferUserForm.getRawValue();
+
+    return this.otpService.sendOtp('user-transfer', {
+      debitAccountId: values.debitAccountId!,
+      recipientType: values.recipientType!,
+      recipientIdentifier: values.recipientIdentifier!,
+      amount: values.amount!,
     });
   }
 
