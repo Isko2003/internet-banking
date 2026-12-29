@@ -66,6 +66,10 @@ export class Payments {
     return this.accounts().find((account) => account.id === accountId);
   });
 
+  payableAccounts = computed(() =>
+    this.accounts().filter((account) => account.currency === 'AZN' && account.status === 'active'),
+  );
+
   manualAmountSignal = toSignal(this.manualAmount.valueChanges, {
     initialValue: this.manualAmount.value,
   });

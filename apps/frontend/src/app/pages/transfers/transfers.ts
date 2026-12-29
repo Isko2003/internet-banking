@@ -11,6 +11,7 @@ import { Transfer } from '../../core/models/transfer.model';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { Router, RouterLink } from '@angular/router';
 import { TransferTemplate } from '../../core/models/transfer-template.model';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-transfers',
@@ -127,7 +128,6 @@ export class Transfers {
         creditAccountId: values.creditAccountId!,
         amount: values.amount!,
         comment: values.comment || '',
-        exchangeRate: this.exchangeRate() ?? undefined,
       })
       .subscribe({
         next: (result) => {
@@ -136,8 +136,13 @@ export class Transfers {
           this.refreshAccountBalances();
           console.log(this.completedTransfer());
         },
-        error: () => {
-          this.submitError.set('Köçürmə uğursuz oldu. Yenidən cəhd edin.');
+        error: (err: HttpErrorResponse) => {
+          const message = err.error?.message;
+
+          this.submitError.set(
+            typeof message === 'string' ? message : 'Köçürmə uğursuz oldu. Yenidən cəhd edin.',
+          );
+
           this.isSubmitting.set(false);
         },
       });

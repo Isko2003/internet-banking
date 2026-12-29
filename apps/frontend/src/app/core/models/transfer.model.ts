@@ -2,7 +2,6 @@ export interface CreateTransferPayload {
   debitAccountId: number;
   creditAccountId: number;
   amount: number;
-  exchangeRate?: number;
   comment?: string;
 }
 
