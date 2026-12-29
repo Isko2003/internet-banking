@@ -6,7 +6,6 @@ import { Account } from '../../core/models/account.model';
 import { differentAccountsValidator } from '../../core/validators/different-accounts.validator';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ExchangeRateService } from '../../core/services/exchange-rate.service';
-import { sufficientBalanceValidator } from '../../core/validators/sufficient-balance.validator';
 import { Transfer } from '../../core/models/transfer.model';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { Router, RouterLink } from '@angular/router';
@@ -44,7 +43,6 @@ export class Transfers {
     },
     {
       validators: differentAccountsValidator(),
-      asyncValidators: sufficientBalanceValidator(this.accountService),
     },
   );
 
@@ -104,7 +102,7 @@ export class Transfers {
   });
 
   onSubmit() {
-    if (this.transferForm.invalid || this.transferForm.pending || this.insufficientBalance()) {
+    if (this.transferForm.invalid || this.insufficientBalance()) {
       this.transferForm.markAllAsTouched();
       return;
     }

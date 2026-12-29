@@ -115,10 +115,6 @@
         </p>
       }
 
-      @if (transferForm.pending) {
-        <p class="text-sm text-ink-faint">Balans yoxlanılır...</p>
-      }
-
       @if (currenciesDiffer()) {
         @if (exchangeRate()) {
           <div class="text-sm text-ink-muted bg-page rounded-md px-3 py-2">
@@ -145,7 +141,7 @@
 
       <button
         type="submit"
-        [disabled]="transferForm.invalid || transferForm.pending || insufficientBalance()"
+        [disabled]="transferForm.invalid || insufficientBalance()"
         class="bg-navy text-white py-2 rounded-md font-medium hover:bg-navy-light disabled:opacity-50 disabled:cursor-not-allowed"
       >
         Davam Et
