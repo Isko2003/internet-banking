@@ -12,6 +12,7 @@ import { Prisma, UserTransfer, Account } from '@prisma/client';
 import { roundMoney } from '../common/money';
 import { randomUUID } from 'node:crypto';
 import { isBankIban } from '../common/iban';
+import { transferPayloadHash } from '../otp/transfer-payload-hash';
 
 const USER_TRANSFER_FEE_RATE = 0.02;
 const OTP_PURPOSE = 'user-transfer';
@@ -115,6 +116,7 @@ export class UserTransfersService {
       userId,
       dto.otpSessionId,
       OTP_PURPOSE,
+      transferPayloadHash(dto),
     );
 
     const operationId = randomUUID();

@@ -77,11 +77,8 @@ export class AuthService {
     }
 
     if (user.settings?.twoFactorEnabled) {
-      const { sessionId, expiresAt } = await this.otpService.send(
-        user.id,
-        LOGIN_OTP_PURPOSE,
-      );
-      return { twoFactorRequired: true, sessionId, expiresAt };
+      const otp = await this.otpService.send(user.id, LOGIN_OTP_PURPOSE);
+      return { twoFactorRequired: true, ...otp };
     }
 
     return this.buildAuthResponse(user);
