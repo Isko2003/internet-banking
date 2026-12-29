@@ -83,15 +83,15 @@ describe('PaymentsService', () => {
     it('provayder tapılmayanda NotFoundException atır', async () => {
       prisma.paymentProvider.findUnique.mockResolvedValueOnce(null);
 
-      await expect(service.checkDebt({ providerId: 999 })).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.checkDebt({ providerId: 999, fields: {} }),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('provayder tapılanda borc məbləği qaytarır', async () => {
       prisma.paymentProvider.findUnique.mockResolvedValueOnce(provider());
 
-      const result = await service.checkDebt({ providerId: 5 });
+      const result = await service.checkDebt({ providerId: 5, fields: {} });
 
       expect(result.description).toContain('Azərişıq');
       expect(typeof result.amount).toBe('number');
@@ -227,6 +227,14 @@ describe('PaymentsService', () => {
       });
 
       expect(result.transactionId).toBe(701);
+      const [[paymentArg]] = prisma.__tx.payment.create.mock.calls as [
+        [{ data: { operationId: string } }],
+      ];
+      const [[entryArg]] = prisma.__tx.transaction.create.mock.calls as [
+        [{ data: { operationId: string } }],
+      ];
+      expect(paymentArg.data.operationId).toEqual(expect.any(String));
+      expect(entryArg.data.operationId).toBe(paymentArg.data.operationId);
       expect(prisma.__tx.account.updateMany).toHaveBeenCalledWith({
         where: { id: 1, balance: { gte: new Prisma.Decimal(50) } },
         data: { balance: { decrement: new Prisma.Decimal(50) } },

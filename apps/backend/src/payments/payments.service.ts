@@ -9,7 +9,8 @@ import { CheckDebtDto } from './dto/check-debt.dto';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CardsService } from '../cards/cards.service';
-import { Payment, Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
 
 const PAYMENT_CURRENCY = 'AZN';
 
@@ -21,7 +22,7 @@ export class PaymentsService {
     private cardsService: CardsService,
   ) {}
 
-  private serialize(payment: Payment) {
+  private serialize<T extends { amount: Prisma.Decimal | number }>(payment: T) {
     return {
       ...payment,
       amount: Number(payment.amount),
@@ -94,6 +95,7 @@ export class PaymentsService {
       throw new BadRequestException('Balans kifayət etmir');
     }
 
+    const operationId = randomUUID();
     const result = await this.prisma.$transaction(async (tx) => {
       const debitUpdate = await tx.account.updateMany({
         where: { id: debitAccount.id, balance: { gte: amount } },
@@ -127,6 +129,7 @@ export class PaymentsService {
           amount,
           description: dto.description || `${provider.name} ödənişi`,
           status: 'completed',
+          operationId,
         },
       });
 
@@ -140,6 +143,7 @@ export class PaymentsService {
           category: provider.category,
           description: dto.description || `${provider.name} ödənişi`,
           status: 'completed',
+          operationId,
         },
       });
 
