@@ -6,6 +6,7 @@ import { OtpService } from '../otp/otp.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserTransferDto } from './dto/create-user-transfer.dto';
 import { UserTransfersService } from './user-transfers.service';
+import { buildIban } from '../common/iban';
 
 type LedgerEntry = {
   category: string;
@@ -35,17 +36,27 @@ describe('UserTransfersService', () => {
     otpSessionId: 'session-id',
   };
 
+  const ibanDto: CreateUserTransferDto = {
+    ...dto,
+    recipientType: 'iban',
+    recipientIdentifier: buildIban('0000000000000002'),
+  };
+  const sender = {
+    id: 1,
+    userId: 10,
+    balance: 1000,
+    currency: 'AZN',
+    status: 'active',
+  };
+  const recipient = { ...sender, id: 2, userId: 20 };
+  const notifications = { createForUser: jest.fn() };
+  const otp = { consumeVerifiedSession: jest.fn() };
+
   let service: UserTransfersService;
 
   beforeEach(async () => {
     jest.clearAllMocks();
-    prisma.account.findUnique.mockResolvedValue({
-      id: 1,
-      userId: 10,
-      balance: 1000,
-      currency: 'AZN',
-      status: 'active',
-    });
+    prisma.account.findUnique.mockResolvedValue(sender);
     tx.account.updateMany.mockResolvedValue({ count: 1 });
     tx.userTransfer.create.mockResolvedValue({ id: 1, amount: 100, fee: 2 });
     tx.transaction.create.mockResolvedValue({ id: 501 });
@@ -56,11 +67,11 @@ describe('UserTransfersService', () => {
         { provide: PrismaService, useValue: prisma },
         {
           provide: NotificationsService,
-          useValue: { createForUser: jest.fn() },
+          useValue: notifications,
         },
         {
           provide: OtpService,
-          useValue: { consumeVerifiedSession: jest.fn() },
+          useValue: otp,
         },
       ],
     }).compile();
@@ -103,5 +114,49 @@ describe('UserTransfersService', () => {
 
     expect(tx.userTransfer.create).not.toHaveBeenCalled();
     expect(tx.transaction.create).not.toHaveBeenCalled();
+  });
+
+  it('credits a recipient who banks with us', async () => {
+    prisma.account.findUnique
+      .mockResolvedValueOnce(sender)
+      .mockResolvedValueOnce(recipient);
+
+    await service.create(10, ibanDto);
+
+    expect(tx.account.updateMany).toHaveBeenCalledWith({
+      where: { id: 2, status: 'active' },
+      data: { balance: { increment: new Prisma.Decimal(100) } },
+    });
+    expect(ledgerEntries()).toContainEqual(
+      expect.objectContaining({
+        accountId: 2,
+        type: 'income',
+        amount: new Prisma.Decimal(100),
+      }),
+    );
+    expect(new Set(ledgerEntries().map((e) => e.operationId)).size).toBe(1);
+    expect(notifications.createForUser).toHaveBeenCalledWith(
+      20,
+      expect.any(String),
+      'transaction',
+    );
+  });
+
+  it.each([
+    ['unknown IBAN of this bank', null],
+    ['own account', { ...recipient, userId: 10 }],
+    ['blocked account', { ...recipient, status: 'blocked' }],
+    ['different currency', { ...recipient, currency: 'USD' }],
+  ])('rejects: %s, without using the OTP', async (_case, found) => {
+    prisma.account.findUnique
+      .mockResolvedValueOnce(sender)
+      .mockResolvedValueOnce(found);
+
+    await expect(service.create(10, ibanDto)).rejects.toThrow(
+      BadRequestException,
+    );
+
+    expect(otp.consumeVerifiedSession).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });
