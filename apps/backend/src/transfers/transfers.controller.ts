@@ -6,7 +6,9 @@ import {
   ParseIntPipe,
   Post,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { IdempotencyInterceptor } from '../common/idempotency.interceptor';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { TransfersService } from './transfers.service';
@@ -31,6 +33,7 @@ export class TransfersController {
   }
 
   @Post()
+  @UseInterceptors(IdempotencyInterceptor)
   create(@CurrentUser() user: { id: number }, @Body() dto: CreateTransferDto) {
     return this.transfersService.create(user.id, dto);
   }

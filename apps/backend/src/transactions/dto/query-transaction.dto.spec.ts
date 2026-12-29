@@ -17,10 +17,11 @@ describe('QueryTransactionDto', () => {
     ).resolves.toMatchObject({ minAmount: 10, maxAmount: 50.5 });
   });
 
-  it.each([{ limit: '1001' }, { minAmount: 'abc' }, { maxAmount: '-1' }])(
-    '%o rədd edilir',
-    async (query) => {
-      await expect(validate(query)).rejects.toThrow();
-    },
-  );
+  it.each<Record<string, string>>([
+    { limit: '1001' },
+    { minAmount: 'abc' },
+    { maxAmount: '-1' },
+  ])('%o rədd edilir', async (query) => {
+    await expect(validate(query)).rejects.toThrow();
+  });
 });

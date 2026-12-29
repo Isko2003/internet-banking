@@ -303,6 +303,17 @@ model RefreshToken {
   createdAt DateTime @default(now())
 }
 
+model IdempotencyKey {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  key         String   @db.Uuid
+  requestHash String
+  response    Json?
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, key])
+}
+
 enum Language {
   az
   en

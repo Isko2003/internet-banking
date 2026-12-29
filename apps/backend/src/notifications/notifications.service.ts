@@ -1,6 +1,7 @@
 import {
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { NotificationType } from '@prisma/client';
@@ -9,6 +10,8 @@ import { UpdateNotificationDto } from './dto/update-notification.dto';
 
 @Injectable()
 export class NotificationsService {
+  private readonly logger = new Logger(NotificationsService.name);
+
   constructor(private prisma: PrismaService) {}
 
   async findAllForUser(userId: number) {
@@ -49,8 +52,14 @@ export class NotificationsService {
     message: string,
     type: NotificationType = 'info',
   ) {
-    return this.prisma.appNotification.create({
-      data: { userId, message, type },
-    });
+    // Best effort: the money has already moved, so a failed notification
+    // must not turn a successful operation into an error response
+    try {
+      await this.prisma.appNotification.create({
+        data: { userId, message, type },
+      });
+    } catch (error) {
+      this.logger.error('Could not create a notification', error);
+    }
   }
 }
