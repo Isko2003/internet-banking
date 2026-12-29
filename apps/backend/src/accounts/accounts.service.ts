@@ -8,16 +8,16 @@ import { randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAccountDto } from './dto/create-account.dto';
 import { Account } from '@prisma/client';
+import { buildIban } from '../common/iban';
 
 const IBAN_GENERATION_MAX_ATTEMPTS = 5;
 
 function generateIban(): string {
-  const checkDigits = randomInt(10, 99);
-  let accountDigits = '';
+  let accountNumber = '';
   for (let i = 0; i < 16; i++) {
-    accountDigits += randomInt(0, 10).toString();
+    accountNumber += randomInt(0, 10).toString();
   }
-  return `AZ${checkDigits}NABZ${accountDigits}`;
+  return buildIban(accountNumber);
 }
 
 @Injectable()
