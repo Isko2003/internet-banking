@@ -11,9 +11,7 @@ export class RefreshTokenCleanupService {
   @Cron(CronExpression.EVERY_DAY_AT_3AM)
   async cleanupExpiredTokens() {
     const result = await this.prisma.refreshToken.deleteMany({
-      where: {
-        OR: [{ revoked: true }, { expiresAt: { lt: new Date() } }],
-      },
+      where: { expiresAt: { lt: new Date() } },
     });
 
     if (result.count > 0) {

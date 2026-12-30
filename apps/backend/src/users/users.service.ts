@@ -1,6 +1,6 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { User } from '@prisma/client';
+import { toSafeUser } from '../common/safe-user';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdateUserSettingsDto } from './dto/update-user-settings.dto';
 
@@ -12,11 +12,7 @@ export class UsersService {
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) throw new NotFoundException('İstifadəçi tapılmadı');
 
-    const safeUser: Omit<User, 'password'> & { password?: string } = {
-      ...user,
-    };
-    delete safeUser.password;
-    return safeUser;
+    return toSafeUser(user);
   }
 
   async updateProfile(id: number, dto: UpdateProfileDto) {
@@ -25,11 +21,7 @@ export class UsersService {
       data: dto,
     });
 
-    const safeUser: Omit<User, 'password'> & { password?: string } = {
-      ...user,
-    };
-    delete safeUser.password;
-    return safeUser;
+    return toSafeUser(user);
   }
 
   async getSettings(userId: number) {

@@ -48,12 +48,8 @@ export class AuthController {
   }
 
   @Post('logout')
-  @UseGuards(JwtAuthGuard)
-  logout(
-    @CurrentUser() user: UserWithoutPassword,
-    @Body() dto: RefreshTokenDto,
-  ) {
-    return this.authService.logout(user.id, dto.refreshToken);
+  logout(@Body() dto: RefreshTokenDto) {
+    return this.authService.logout(dto.refreshToken);
   }
 
   @Get('me')

@@ -77,7 +77,9 @@ export class Login {
       },
       error: () => {
         this.isLoading.set(false);
-        this.errorMessage.set('Email və ya şifrə yanlışdır');
+        this.errorMessage.set(
+          'Email və ya şifrə yanlışdır. Çox sayda uğursuz cəhddən sonra giriş 15 dəqiqəlik bağlanır.',
+        );
         this.failedAttempts.update((v) => v + 1);
         if (this.failedAttempts() >= 10) {
           this.startLockout();
