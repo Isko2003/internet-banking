@@ -1,6 +1,10 @@
 <div class="flex flex-col gap-4 font-body">
   <h1 class="font-display text-2xl font-bold text-ink">Hesablar</h1>
 
+  @if (!isLoading() && !hasError()) {
+    <app-open-account-form (created)="onAccountCreated($event)" />
+  }
+
   @if (isLoading()) {
     <div class="bg-card rounded-xl border border-line-light shadow-sm p-8 text-center">
       <p class="text-sm text-ink-faint">Yüklənir...</p>
@@ -30,6 +34,7 @@
         <option value="all">Bütün valyutalar</option>
         <option value="AZN">AZN</option>
         <option value="USD">USD</option>
+        <option value="EUR">EUR</option>
       </select>
 
       <select
