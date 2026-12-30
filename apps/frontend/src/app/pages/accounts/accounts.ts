@@ -5,10 +5,11 @@ import { CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CopyToClipboard } from '../../shared/directives/copy-to-clipboard';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { OpenAccountForm } from './open-account-form/open-account-form';
 
 @Component({
   selector: 'app-accounts',
-  imports: [CurrencyPipe, FormsModule, CopyToClipboard, RouterLink],
+  imports: [CurrencyPipe, FormsModule, CopyToClipboard, RouterLink, OpenAccountForm],
   templateUrl: './accounts.html',
   styleUrl: './accounts.css',
 })
@@ -73,6 +74,10 @@ export class Accounts {
 
     return result;
   });
+
+  onAccountCreated(account: Account) {
+    this.accounts.update((current) => [...current, account]);
+  }
 
   toggleSort() {
     const current = this.sortDirection();
