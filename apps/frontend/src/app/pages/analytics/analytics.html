@@ -23,6 +23,20 @@
       </div>
 
       <div>
+        <label class="block text-xs text-ink-faint mb-1" for="currencyFilter">Valyuta</label>
+        <select
+          id="currencyFilter"
+          [ngModel]="selectedCurrency()"
+          (ngModelChange)="onCurrencyChange($event)"
+          class="px-3 py-2 border border-line rounded-md text-sm"
+        >
+          @for (currency of currencies(); track currency) {
+            <option [ngValue]="currency">{{ currency }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
         <label class="block text-xs text-ink-faint mb-1" for="accountFilter">Hesab</label>
         <select
           id="accountFilter"
@@ -31,7 +45,7 @@
           class="px-3 py-2 border border-line rounded-md text-sm"
         >
           <option [ngValue]="'all'">Bütün hesablar</option>
-          @for (account of accounts(); track account.id) {
+          @for (account of currencyAccounts(); track account.id) {
             <option [ngValue]="account.id">{{ account.name }}</option>
           }
         </select>
@@ -42,14 +56,14 @@
       <div class="bg-card rounded-xl border border-line-light shadow-sm p-5">
         <p class="text-xs text-ink-faint">Gəlir</p>
         <p class="font-display text-xl font-bold text-mint tabular-nums mt-1">
-          {{ summary().totalIncome | currency: 'AZN' : 'symbol' : '1.2-2' }}
+          {{ summary().totalIncome | currency: selectedCurrency() : 'symbol' : '1.2-2' }}
         </p>
       </div>
 
       <div class="bg-card rounded-xl border border-line-light shadow-sm p-5">
         <p class="text-xs text-ink-faint">Xərc</p>
         <p class="font-display text-xl font-bold text-expense tabular-nums mt-1">
-          {{ summary().totalExpense | currency: 'AZN' : 'symbol' : '1.2-2' }}
+          {{ summary().totalExpense | currency: selectedCurrency() : 'symbol' : '1.2-2' }}
         </p>
       </div>
 
@@ -60,7 +74,7 @@
           [class.text-mint]="summary().difference >= 0"
           [class.text-expense]="summary().difference < 0"
         >
-          {{ summary().difference | currency: 'AZN' : 'symbol' : '1.2-2' }}
+          {{ summary().difference | currency: selectedCurrency() : 'symbol' : '1.2-2' }}
         </p>
       </div>
 
@@ -87,7 +101,7 @@
         @if (categoryBreakdown().length === 0) {
           <p class="text-sm text-ink-faint">Bu dövr üçün xərc tapılmadı</p>
         } @else {
-          <app-category-pie-chart [data]="categoryBreakdown()" />
+          <app-category-pie-chart [data]="categoryBreakdown()" [currency]="selectedCurrency()" />
         }
       </div>
 

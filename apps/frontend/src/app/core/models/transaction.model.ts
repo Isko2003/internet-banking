@@ -9,6 +9,7 @@ export interface Transaction {
   description: string;
   date: string;
   status: 'completed' | 'processing' | 'declined' | 'cancelled';
+  operationId?: string | null;
 }
 
 export interface PaginatedResult<T> {
