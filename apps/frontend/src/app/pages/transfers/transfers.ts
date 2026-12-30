@@ -1,16 +1,25 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AccountService } from '../../core/services/account.service';
 import { TransferService } from '../../core/services/transfer.service';
 import { Account } from '../../core/models/account.model';
 import { differentAccountsValidator } from '../../core/validators/different-accounts.validator';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ExchangeRateService } from '../../core/services/exchange-rate.service';
 import { Transfer } from '../../core/models/transfer.model';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { Router, RouterLink } from '@angular/router';
 import { TransferTemplate } from '../../core/models/transfer-template.model';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
+
+interface RateState {
+  pair: string | null;
+  rate: number | null;
+  failed: boolean;
+}
+
+const NO_RATE: RateState = { pair: null, rate: null, failed: false };
 
 @Component({
   selector: 'app-transfers',
@@ -29,8 +38,6 @@ export class Transfers {
   isSubmitting = signal(false);
   submitError = signal<string | null>(null);
   completedTransfer = signal<Transfer | null>(null);
-
-  exchangeRate = signal<number | null>(null);
 
   accounts = signal<Account[]>([]);
 
@@ -78,6 +85,41 @@ export class Transfers {
     return debitAccount.currency !== creditAccount.currency;
   });
 
+  // `FROM:TO` when a conversion is needed. A string, so typing an amount does not refetch.
+  private currencyPair = computed(() => {
+    const debit = this.selectedDebitAccount();
+    const credit = this.selectedCreditAccount();
+
+    if (!debit || !credit || debit.currency === credit.currency) return null;
+
+    return `${debit.currency}:${credit.currency}`;
+  });
+
+  private rateAttempt = signal(0);
+  private rateRequest = computed(() => ({
+    pair: this.currencyPair(),
+    attempt: this.rateAttempt(),
+  }));
+
+  // switchMap cancels the previous request, so a late answer cannot overwrite a newer one.
+  private rateState = toSignal(
+    toObservable(this.rateRequest).pipe(switchMap(({ pair }) => this.loadRate(pair))),
+    { initialValue: NO_RATE },
+  );
+
+  // A rate is only used for the pair it was requested for.
+  exchangeRate = computed(() => {
+    const state = this.rateState();
+    return state.pair === this.currencyPair() ? state.rate : null;
+  });
+
+  rateFailed = computed(() => {
+    const state = this.rateState();
+    return state.pair === this.currencyPair() && state.failed;
+  });
+
+  rateMissing = computed(() => this.currenciesDiffer() && this.exchangeRate() === null);
+
   fee = computed(() => {
     const amount = this.formValues()?.amount;
     if (!amount || !this.currenciesDiffer()) return 0;
@@ -94,15 +136,33 @@ export class Transfers {
 
     const afterFee = amount - fee;
 
-    if (this.currenciesDiffer() && rate) {
-      return Math.round(afterFee * rate * 100) / 100;
-    }
+    if (!this.currenciesDiffer()) return afterFee;
 
-    return afterFee;
+    // Without a rate there is no amount to show in the other currency.
+    return rate === null ? null : Math.round(afterFee * rate * 100) / 100;
   });
 
+  onRetryRate() {
+    this.rateAttempt.update((attempt) => attempt + 1);
+  }
+
+  private loadRate(pair: string | null): Observable<RateState> {
+    if (!pair) return of(NO_RATE);
+
+    const [from, to] = pair.split(':');
+
+    return this.exchangeRateService.getRates(from).pipe(
+      map((res) => {
+        const rate = res.rates[to] ?? null;
+        return { pair, rate, failed: rate === null };
+      }),
+      catchError(() => of({ pair, rate: null, failed: true })),
+      startWith({ pair, rate: null, failed: false }),
+    );
+  }
+
   onSubmit() {
-    if (this.transferForm.invalid || this.insufficientBalance()) {
+    if (this.transferForm.invalid || this.insufficientBalance() || this.rateMissing()) {
       this.transferForm.markAllAsTouched();
       return;
     }
@@ -211,20 +271,5 @@ export class Transfers {
     } else if (prefillId) {
       this.transferForm.patchValue({ debitAccountId: prefillId });
     }
-
-    effect(() => {
-      const debitAccount = this.selectedDebitAccount();
-      const creditAccount = this.selectedCreditAccount();
-
-      if (!debitAccount || !creditAccount || debitAccount.currency === creditAccount.currency) {
-        this.exchangeRate.set(null);
-        return;
-      }
-
-      this.exchangeRateService.getRates(debitAccount.currency).subscribe((res) => {
-        const rate = res.rates[creditAccount.currency];
-        this.exchangeRate.set(rate ?? null);
-      });
-    });
   }
 }

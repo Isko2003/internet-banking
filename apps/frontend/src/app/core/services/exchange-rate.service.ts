@@ -1,6 +1,14 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, combineLatest, switchMap, shareReplay } from 'rxjs';
+import {
+  BehaviorSubject,
+  Observable,
+  catchError,
+  combineLatest,
+  of,
+  shareReplay,
+  switchMap,
+} from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ExchangeRateResponse } from '../models/exchange-rate.model';
 
@@ -12,18 +20,20 @@ export class ExchangeRateService {
 
   private refreshTrigger$ = new BehaviorSubject<void>(undefined);
 
-  rates$: Observable<ExchangeRateResponse> = combineLatest([
+  /** Emits `null` when a request fails; the stream stays alive for the next one. */
+  rates$: Observable<ExchangeRateResponse | null> = combineLatest([
     this.baseCurrency$,
     this.refreshTrigger$,
   ]).pipe(
-    switchMap(([base]) =>
-      this.http.get<ExchangeRateResponse>(`${environment.apiUrl}/rates?base=${base}`),
-    ),
+    // The error is caught inside switchMap, otherwise it would end the whole stream.
+    switchMap(([base]) => this.getRates(base).pipe(catchError(() => of(null)))),
     shareReplay(1),
   );
 
   getRates(base: string): Observable<ExchangeRateResponse> {
-    return this.http.get<ExchangeRateResponse>(`${environment.apiUrl}/rates?base=${base}`);
+    return this.http.get<ExchangeRateResponse>(`${environment.apiUrl}/rates`, {
+      params: { base },
+    });
   }
 
   setBaseCurrency(currency: string) {
