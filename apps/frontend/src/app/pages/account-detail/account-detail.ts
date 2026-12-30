@@ -7,10 +7,14 @@ import { forkJoin } from 'rxjs';
 import { TransactionService } from '../../core/services/transaction.service';
 import { Transaction } from '../../core/models/transaction.model';
 import { TransactionRow } from '../../shared/components/transaction-row/transaction-row';
+import { Balance } from '../../shared/components/balance/balance';
+import { categoryLabel } from '../../core/constants/transaction-categories';
+import { downloadCsv, toCsv } from '../../core/utils/csv';
+import { sumMoney } from '../../core/utils/ledger';
 
 @Component({
   selector: 'app-account-detail',
-  imports: [RouterLink, CurrencyPipe, TransactionRow],
+  imports: [RouterLink, CurrencyPipe, TransactionRow, Balance],
   templateUrl: './account-detail.html',
   styleUrl: './account-detail.css',
 })
@@ -43,18 +47,32 @@ export class AccountDetail implements OnInit {
   }
 
   onDownloadStatement() {
-    console.log('Çıxarış yüklənir');
+    const account = this.account();
+    if (!account) return;
+
+    const rows = this.transactions().map((t) => [
+      t.date,
+      t.description,
+      categoryLabel(t.category),
+      t.type,
+      t.amount,
+      t.currency,
+      t.status,
+    ]);
+    const header = ['Date', 'Description', 'Category', 'Type', 'Amount', 'Currency', 'Status'];
+
+    downloadCsv(`statement-account-${account.id}.csv`, toCsv([header, ...rows]));
   }
 
-  totalIncoming = computed(() => {
-    return this.transactions()
-      .filter((t) => t.type === 'income')
-      .reduce((sum, t) => sum + t.amount, 0);
-  });
+  totalIncoming = computed(() => this.totalOf('income'));
 
-  totalOutgoing = computed(() => {
-    return this.transactions()
-      .filter((t) => t.type === 'expense')
-      .reduce((sum, t) => sum + t.amount, 0);
-  });
+  totalOutgoing = computed(() => this.totalOf('expense'));
+
+  private totalOf(type: Transaction['type']): number {
+    return sumMoney(
+      this.transactions()
+        .filter((t) => t.type === type && t.status === 'completed')
+        .map((t) => t.amount),
+    );
+  }
 }

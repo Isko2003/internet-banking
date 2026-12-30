@@ -1,10 +1,10 @@
 import { Component, Input } from '@angular/core';
 import { Account } from '../../../core/models/account.model';
-import { CurrencyPipe } from '@angular/common';
+import { Balance } from '../balance/balance';
 
 @Component({
   selector: 'app-account-row',
-  imports: [CurrencyPipe],
+  imports: [Balance],
   templateUrl: './account-row.html',
   styleUrl: './account-row.css',
 })

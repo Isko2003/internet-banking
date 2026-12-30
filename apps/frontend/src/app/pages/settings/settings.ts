@@ -1,5 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { UserSettings } from '../../core/models/user-settings.model';
 import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 
@@ -23,31 +24,22 @@ export class Settings implements OnInit {
     const current = this.settings();
     if (!current) return;
 
-    this.settingsService.updateSettings({ [field]: !current[field] });
-    this.toastService.show('Parametr yeniləndi', 'success');
-  }
-
-  onLanguageChange(language: 'az' | 'en') {
-    const current = this.settings();
-    if (!current) return;
-
-    this.settingsService.updateSettings({ language });
-    this.toastService.show('Dil yeniləndi', 'success');
+    this.save({ [field]: !current[field] });
   }
 
   onThemeChange(theme: 'light' | 'dark') {
-    const current = this.settings();
-    if (!current) return;
-
-    this.settingsService.updateSettings({ theme });
-    this.toastService.show('Tema yeniləndi', 'success');
+    this.save({ theme });
   }
 
   onInactivityTimeoutChange(minutes: number) {
-    const current = this.settings();
-    if (!current) return;
+    this.save({ inactivityTimeoutMinutes: minutes });
+  }
 
-    this.settingsService.updateSettings({ inactivityTimeoutMinutes: minutes });
-    this.toastService.show('Vaxt aşımı yeniləndi', 'success');
+  // Success is reported only after the server has accepted the change.
+  private save(updates: Partial<UserSettings>) {
+    this.settingsService.updateSettings(updates).subscribe({
+      next: () => this.toastService.show('Parametr yeniləndi', 'success'),
+      error: () => this.toastService.show('Parametr yadda saxlanılmadı', 'error'),
+    });
   }
 }

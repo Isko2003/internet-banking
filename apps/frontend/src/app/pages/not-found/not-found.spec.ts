@@ -1,22 +1,15 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { NotFound } from './not-found';
 
 describe('NotFound', () => {
-  let component: NotFound;
-  let fixture: ComponentFixture<NotFound>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [NotFound],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(NotFound);
-    component = fixture.componentInstance;
+  it('links back to the dashboard', async () => {
+    TestBed.configureTestingModule({ imports: [NotFound], providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(NotFound);
     await fixture.whenStable();
-  });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a');
+
+    expect(link?.getAttribute('href')).toBe('/dashboard');
   });
 });

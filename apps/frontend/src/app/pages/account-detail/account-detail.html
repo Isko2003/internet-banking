@@ -39,7 +39,7 @@
     <div class="bg-navy text-white rounded-xl p-6">
       <p class="text-sm text-white/70">Balans</p>
       <p class="font-display text-3xl font-bold tabular-nums mt-1">
-        {{ acc.balance | currency: acc.currency : 'symbol' : '1.2-2' }}
+        <app-balance [amount]="acc.balance" [currency]="acc.currency" />
       </p>
       <p class="text-sm text-white/70 mt-3">
         Bloklanmış məbləğ: {{ acc.blockedAmount | currency: acc.currency : 'symbol' : '1.2-2' }}
@@ -66,13 +66,13 @@
         <div>
           <p class="text-xs text-ink-faint">Gələn</p>
           <p class="text-mint font-medium tabular-nums">
-            {{ totalIncoming() | currency: 'AZN' : 'symbol' : '1.2-2' }}
+            {{ totalIncoming() | currency: acc.currency : 'symbol' : '1.2-2' }}
           </p>
         </div>
         <div>
           <p class="text-xs text-ink-faint">Gedən</p>
           <p class="text-expense font-medium tabular-nums">
-            {{ totalOutgoing() | currency: 'AZN' : 'symbol' : '1.2-2' }}
+            {{ totalOutgoing() | currency: acc.currency : 'symbol' : '1.2-2' }}
           </p>
         </div>
       </div>
