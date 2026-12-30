@@ -1,24 +1,45 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideTestingDependencies } from '../../../testing/test-providers';
-
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { Transactions } from './transactions';
+
+const emptyPage = { data: [], totalCount: 0 };
 
 describe('Transactions', () => {
   let component: Transactions;
-  let fixture: ComponentFixture<Transactions>;
+  let http: HttpTestingController;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
+  const nextRequest = () => http.expectOne((r) => r.url.endsWith('/transactions'));
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
       imports: [Transactions],
-      providers: [provideTestingDependencies()],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(Transactions);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    component = TestBed.createComponent(Transactions).componentInstance;
+    http = TestBed.inject(HttpTestingController);
+    http.expectOne((r) => r.url.endsWith('/accounts')).flush([]);
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('cancels the previous request when the page changes', () => {
+    const first = nextRequest();
+
+    component.onPageChange(2);
+
+    expect(first.cancelled).toBe(true);
+    nextRequest().flush({ data: [], totalCount: 25 });
+    expect(component.totalCount()).toBe(25);
+    expect(component.isLoading()).toBe(false);
+  });
+
+  it('recovers after a failed request', () => {
+    nextRequest().flush(null, { status: 500, statusText: 'Server Error' });
+    expect(component.hasError()).toBe(true);
+
+    component.onPageChange(2);
+    nextRequest().flush(emptyPage);
+
+    expect(component.hasError()).toBe(false);
   });
 });

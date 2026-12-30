@@ -2,7 +2,18 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { TransactionService } from '../../core/services/transaction.service';
 import { Transaction } from '../../core/models/transaction.model';
-import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
+import {
+  Subject,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  map,
+  merge,
+  of,
+  startWith,
+  switchMap,
+  tap,
+} from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AccountService } from '../../core/services/account.service';
 import { Pagination } from '../../shared/components/pagination/pagination';
@@ -31,7 +42,7 @@ export class Transactions {
   isLoading = signal(true);
   hasError = signal(false);
 
-currentPage = signal(1);
+  currentPage = signal(1);
   pageSize = 10;
 
   readonly categories = TRANSACTION_CATEGORIES;
@@ -46,6 +57,8 @@ currentPage = signal(1);
     minAmount: [''],
     maxAmount: [''],
   });
+
+  private pageChange$ = new Subject<number>();
 
   constructor() {
     const params = this.route.snapshot.queryParamMap;
@@ -69,72 +82,64 @@ currentPage = signal(1);
       const map = new Map(accounts.map((a) => [a.id, a.name]));
       this.accountsMap.set(map);
     });
-    this.filterForm.valueChanges
+
+    this.watchTransactions();
+  }
+
+  // One stream for every reload, so a newer request always cancels the older one.
+  private watchTransactions() {
+    const filterChanges$ = this.filterForm.valueChanges.pipe(
+      debounceTime(400),
+      distinctUntilChanged((prev, curr) => JSON.stringify(prev) === JSON.stringify(curr)),
+      tap(() => {
+        this.currentPage.set(1);
+        this.updateUrl(1);
+      }),
+      map(() => 1),
+    );
+
+    merge(filterChanges$, this.pageChange$)
       .pipe(
-        debounceTime(400),
-        distinctUntilChanged((prev, curr) => JSON.stringify(prev) === JSON.stringify(curr)),
-        switchMap((values) => {
+        startWith(this.currentPage()),
+        tap(() => {
           this.isLoading.set(true);
-          this.currentPage.set(1);
-          this.updateUrl(values, 1);
-          return this.transactionService.getPaginated({
-            page: 1,
-            limit: this.pageSize,
-            search: values.search,
-            status: values.status !== 'all' ? values.status : undefined,
-            category: values.category !== 'all' ? values.category : undefined,
-            dateFrom: values.dateFrom || undefined,
-            dateTo: values.dateTo || undefined,
-            minAmount: values.minAmount || undefined,
-            maxAmount: values.maxAmount || undefined,
-          });
+          this.hasError.set(false);
         }),
+        switchMap((page) =>
+          this.transactionService
+            .getPaginated(this.buildQuery(page))
+            // Caught here, so one failed request does not end the stream.
+            .pipe(catchError(() => of(null))),
+        ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe({
-        next: (result) => {
-          this.transactions.set(result.data);
-          this.totalCount.set(result.totalCount);
-          this.isLoading.set(false);
-        },
-        error: () => {
-          this.hasError.set(true);
-          this.isLoading.set(false);
-        },
+      .subscribe((result) => {
+        this.hasError.set(result === null);
+        this.transactions.set(result?.data ?? []);
+        this.totalCount.set(result?.totalCount ?? 0);
+        this.isLoading.set(false);
       });
-
-    this.loadTransactions();
   }
 
-  private loadTransactions() {
-    this.isLoading.set(true);
+  private buildQuery(page: number) {
     const values = this.filterForm.value;
-    this.transactionService
-      .getPaginated({
-        page: this.currentPage(),
-        limit: this.pageSize,
-        search: values.search,
-        status: values.status !== 'all' ? values.status : undefined,
-        category: values.category !== 'all' ? values.category : undefined,
-        dateFrom: values.dateFrom || undefined,
-        dateTo: values.dateTo || undefined,
-        minAmount: values.minAmount || undefined,
-        maxAmount: values.maxAmount || undefined,
-      })
-      .subscribe({
-        next: (result) => {
-          this.transactions.set(result.data);
-          this.totalCount.set(result.totalCount);
-          this.isLoading.set(false);
-        },
-        error: () => {
-          this.hasError.set(true);
-          this.isLoading.set(false);
-        },
-      });
+
+    return {
+      page,
+      limit: this.pageSize,
+      search: values.search,
+      status: values.status !== 'all' ? values.status : undefined,
+      category: values.category !== 'all' ? values.category : undefined,
+      dateFrom: values.dateFrom || undefined,
+      dateTo: values.dateTo || undefined,
+      minAmount: values.minAmount || undefined,
+      maxAmount: values.maxAmount || undefined,
+    };
   }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private updateUrl(values: any, page: number) {
+
+  private updateUrl(page: number) {
+    const values = this.filterForm.value;
+
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: {
@@ -157,32 +162,8 @@ currentPage = signal(1);
 
   onPageChange(page: number) {
     this.currentPage.set(page);
-    this.isLoading.set(true);
-    const values = this.filterForm.value;
-    this.updateUrl(values, page);
-    this.transactionService
-      .getPaginated({
-        page,
-        limit: this.pageSize,
-        search: values.search,
-        status: values.status !== 'all' ? values.status : undefined,
-        category: values.category !== 'all' ? values.category : undefined,
-        dateFrom: values.dateFrom || undefined,
-        dateTo: values.dateTo || undefined,
-        minAmount: values.minAmount || undefined,
-        maxAmount: values.maxAmount || undefined,
-      })
-      .subscribe({
-        next: (result) => {
-          this.transactions.set(result.data);
-          this.totalCount.set(result.totalCount);
-          this.isLoading.set(false);
-        },
-        error: () => {
-          this.hasError.set(true);
-          this.isLoading.set(false);
-        },
-      });
+    this.updateUrl(page);
+    this.pageChange$.next(page);
   }
 
   goToDetail(id: number) {
