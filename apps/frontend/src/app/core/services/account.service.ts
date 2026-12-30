@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Account } from '../models/account.model';
+import { Account, CreateAccountPayload } from '../models/account.model';
 
 @Injectable({ providedIn: 'root' })
 export class AccountService {
@@ -14,5 +14,9 @@ export class AccountService {
 
   getAccountById(id: string): Observable<Account> {
     return this.http.get<Account>(`${environment.apiUrl}/accounts/${id}`);
+  }
+
+  createAccount(payload: CreateAccountPayload): Observable<Account> {
+    return this.http.post<Account>(`${environment.apiUrl}/accounts`, payload);
   }
 }
