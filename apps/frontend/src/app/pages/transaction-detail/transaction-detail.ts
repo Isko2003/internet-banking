@@ -5,6 +5,7 @@ import { finalize } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { AccountService } from '../../core/services/account.service';
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { categoryLabel } from '../../core/constants/transaction-categories';
 
 @Component({
   selector: 'app-transaction-detail',
@@ -17,6 +18,8 @@ export class TransactionDetail implements OnInit {
   private accountService = inject(AccountService);
 
   @Input() id!: string;
+
+  readonly categoryLabel = categoryLabel;
 
   transaction = signal<Transaction | null>(null);
   isLoading = signal(true);

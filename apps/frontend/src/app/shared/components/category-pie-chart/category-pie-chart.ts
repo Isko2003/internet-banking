@@ -19,6 +19,7 @@ Chart.register(...registerables);
 })
 export class CategoryPieChart implements AfterViewInit, OnChanges {
   @Input({ required: true }) data: CategoryBreakDown[] = [];
+  @Input({ required: true }) currency = '';
 
   @ViewChild('chartCanvas') chartCanvas!: ElementRef<HTMLCanvasElement>;
   private chartInstance: Chart | null = null;
@@ -59,7 +60,7 @@ export class CategoryPieChart implements AfterViewInit, OnChanges {
           legend: { position: 'bottom' },
           tooltip: {
             callbacks: {
-              label: (ctx) => `${ctx.label}: ${ctx.parsed} AZN`,
+              label: (ctx) => `${ctx.label}: ${ctx.parsed} ${this.currency}`,
             },
           },
         },

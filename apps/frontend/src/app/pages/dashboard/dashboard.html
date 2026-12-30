@@ -11,9 +11,15 @@
         @if (isLoading()) {
           <div class="h-9 w-40 bg-white/10 rounded animate-pulse mt-2"></div>
         } @else {
-          <p class="font-display text-4xl font-bold tabular-nums mt-1 text-white">
-            {{ totalBalance() | currency: 'AZN' : 'symbol' : '1.2-2' }}
-          </p>
+          @for (item of balanceTotals(); track item.currency; let first = $first) {
+            <p
+              class="font-display font-bold tabular-nums mt-1 text-white"
+              [class.text-4xl]="first"
+              [class.text-xl]="!first"
+            >
+              {{ item.total | currency: item.currency : 'symbol' : '1.2-2' }}
+            </p>
+          }
         }
       </div>
     </div>
@@ -199,11 +205,12 @@
     </app-dashboard-panel>
 
     <app-dashboard-panel
-      title="Xərclərin bölgüsü"
+      title="Xərclərin bölgüsü (AZN)"
       [isLoading]="isLoading()"
-      [isEmpty]="allTransactions().length === 0"
+      [isEmpty]="chartTransactions().length === 0"
+      emptyMessage="Xərc tapılmadı"
     >
-      <app-expense-chart [transactions]="allTransactions()" />
+      <app-expense-chart [transactions]="chartTransactions()" />
     </app-dashboard-panel>
 
     <app-dashboard-panel title="Valyuta məzənnələri" [isLoading]="false" [isEmpty]="false">

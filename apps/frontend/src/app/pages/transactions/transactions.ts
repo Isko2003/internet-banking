@@ -9,6 +9,7 @@ import { Pagination } from '../../shared/components/pagination/pagination';
 import { ActivatedRoute, Router } from '@angular/router';
 import { RelativeDatePipe } from '../../shared/pipes/relative-date-pipe';
 import { HighlightAmount } from '../../shared/directives/highlight-amount';
+import { categoryLabel, TRANSACTION_CATEGORIES } from '../../core/constants/transaction-categories';
 
 @Component({
   selector: 'app-transactions',
@@ -30,8 +31,11 @@ export class Transactions {
   isLoading = signal(true);
   hasError = signal(false);
 
-  currentPage = signal(1);
+currentPage = signal(1);
   pageSize = 10;
+
+  readonly categories = TRANSACTION_CATEGORIES;
+  readonly categoryLabel = categoryLabel;
 
   filterForm = this.fb.group({
     search: [''],

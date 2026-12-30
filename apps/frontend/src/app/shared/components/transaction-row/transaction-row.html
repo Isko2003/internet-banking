@@ -6,6 +6,6 @@
     [class.text-expense]="transaction.type === 'expense'"
   >
     {{ transaction.type === 'expense' ? '-' : '+'
-    }}{{ transaction.amount | currency: 'AZN' : 'symbol' : '1.2-2' }}
+    }}{{ transaction.amount | currency: transaction.currency : 'symbol' : '1.2-2' }}
   </span>
 </div>

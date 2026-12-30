@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule, CurrencyPipe } from '@angular/common';
 import { forkJoin, catchError, finalize, of } from 'rxjs';
 import { AccountService } from '../../core/services/account.service';
@@ -18,6 +18,12 @@ import { AppNotification } from '../../core/models/notification.model';
 import { NotificationRow } from '../../shared/components/notification-row/notification-row';
 import { ExpenseChart } from '../../shared/components/expense-chart/expense-chart';
 import { ExchangeRates } from '../../shared/components/exchange-rates/exchange-rates';
+import { categoryLabel } from '../../core/constants/transaction-categories';
+import {
+  DEFAULT_CURRENCY,
+  reportableTransactions,
+  totalsByCurrency,
+} from '../../core/utils/ledger';
 
 @Component({
   selector: 'app-dashboard',
@@ -55,7 +61,13 @@ export class Dashboard {
   isLoading = signal(true);
   hasError = signal(false);
 
-  totalBalance = signal(0);
+  balanceTotals = computed(() => totalsByCurrency(this.accounts()));
+
+  chartTransactions = computed(() =>
+    reportableTransactions(this.allTransactions())
+      .filter((t) => t.type === 'expense' && t.currency === DEFAULT_CURRENCY)
+      .map((t) => ({ ...t, category: categoryLabel(t.category) })),
+  );
 
   constructor() {
     this.loadDashboardData();
@@ -92,7 +104,6 @@ export class Dashboard {
         this.transactions.set(transactions);
         this.allTransactions.set(allTransactions);
         this.notifications.set(notifications);
-        this.totalBalance.set(accounts.reduce((sum: number, a: Account) => sum + a.balance, 0));
       });
   }
 }

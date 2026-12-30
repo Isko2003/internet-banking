@@ -9,6 +9,14 @@ import { MonthlyTrendChart } from '../../shared/components/monthly-trend-chart/m
 import { TransactionRow } from '../../shared/components/transaction-row/transaction-row';
 import { CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { categoryLabel } from '../../core/constants/transaction-categories';
+import {
+  DEFAULT_CURRENCY,
+  reportableTransactions,
+  sumMoney,
+  toMonthKey,
+  totalsByCurrency,
+} from '../../core/utils/ledger';
 
 @Component({
   selector: 'app-analytics',
@@ -25,8 +33,14 @@ export class Analytics {
   isLoading = signal(false);
   hasError = signal(false);
 
+  selectedCurrency = signal(DEFAULT_CURRENCY);
   selectedAccountId = signal<number | 'all'>('all');
-  selectedMonth = signal<string>(this.getCurrentMonth());
+  selectedMonth = signal<string>(toMonthKey(new Date()));
+
+  currencies = computed(() => totalsByCurrency(this.accounts()).map((t) => t.currency));
+  currencyAccounts = computed(() =>
+    this.accounts().filter((a) => a.currency === this.selectedCurrency()),
+  );
 
   constructor() {
     this.loadData();
@@ -53,145 +67,89 @@ export class Analytics {
     });
   }
 
-  getCurrentMonth(): string {
-    return new Date().toISOString().slice(0, 7);
+  onCurrencyChange(currency: string): void {
+    this.selectedCurrency.set(currency);
+    this.selectedAccountId.set('all');
   }
 
-  filteredTransactions = computed(() => {
-    let result = this.transactions();
-    const selectedAccount = this.selectedAccountId();
+  // Every figure on the page is based on this list: one currency, optionally one account.
+  private scopedTransactions = computed(() => {
+    const currency = this.selectedCurrency();
+    const accountId = this.selectedAccountId();
 
-    if (selectedAccount !== 'all') {
-      result = result.filter((t) => t.accountId === selectedAccount);
-    }
-
-    result = result.filter((t) => t.date && t.date.slice(0, 7) === this.selectedMonth());
-
-    return result;
+    // Own transfers are detected on the full list, before narrowing to one account.
+    return reportableTransactions(this.transactions()).filter(
+      (t) => t.currency === currency && (accountId === 'all' || t.accountId === accountId),
+    );
   });
 
-  previousMonthTransactions = computed(() => {
-    const currentMonthStr = this.selectedMonth();
-    if (!currentMonthStr) return [];
-
-    const [year, month] = currentMonthStr.split('-').map(Number);
-    const date = new Date(year, month - 1);
-
-    date.setMonth(date.getMonth() - 1);
-
-    const prevYear = date.getFullYear();
-    const prevMonth = String(date.getMonth() + 1).padStart(2, '0');
-    const prevMonthStr = `${prevYear}-${prevMonth}`;
-
-    return this.transactions().filter((t) => t.date && t.date.startsWith(prevMonthStr));
-  });
+  filteredTransactions = computed(() => this.transactionsOfMonth(this.selectedMonth()));
 
   summary = computed(() => {
-    const currentTransactions = this.filteredTransactions();
-    const prevTransactions = this.previousMonthTransactions();
+    const current = this.filteredTransactions();
+    const [year, month] = this.selectedMonth().split('-').map(Number);
+    const previous = this.transactionsOfMonth(toMonthKey(new Date(year, month - 2)));
 
-    const { totalIncome, totalExpense } = currentTransactions.reduce(
-      (acc, t) => {
-        const amount = Number(t.amount) || 0;
-        if (t.type === 'income') {
-          acc.totalIncome += amount;
-        } else if (t.type === 'expense') {
-          acc.totalExpense += amount;
-        }
-        return acc;
-      },
-      { totalIncome: 0, totalExpense: 0 },
-    );
+    const totalIncome = this.totalOf(current, 'income');
+    const totalExpense = this.totalOf(current, 'expense');
+    const previousMonthExpense = this.totalOf(previous, 'expense');
 
-    const previousMonthExpense = prevTransactions.reduce((total, t) => {
-      return t.type === 'expense' ? total + Number(t.amount) || 0 : total;
-    }, 0);
-
-    let expenseChangePercent: number | null = null;
-
-    if (previousMonthExpense > 0) {
-      const diff = totalExpense - previousMonthExpense;
-      expenseChangePercent = Number(((diff / previousMonthExpense) * 100).toFixed(1));
-    }
+    const expenseChangePercent =
+      previousMonthExpense > 0
+        ? Number((((totalExpense - previousMonthExpense) / previousMonthExpense) * 100).toFixed(1))
+        : null;
 
     return {
       totalIncome,
       totalExpense,
-      difference: totalIncome - totalExpense,
+      difference: sumMoney([totalIncome, -totalExpense]),
       previousMonthExpense,
       expenseChangePercent,
     };
   });
 
   categoryBreakdown = computed(() => {
-    const currentTransactions = this.filteredTransactions();
+    const expenses = this.filteredTransactions().filter((t) => t.type === 'expense');
+    const totalExpense = this.totalOf(expenses, 'expense');
 
-    const expenses = currentTransactions.filter((t) => t.type === 'expense');
-
-    if (expenses.length === 0) return [];
-
-    const categoryTotals: Record<string, number> = {};
-    let totalExpense = 0;
-
-    for (const t of expenses) {
-      const amount = Number(t.amount) || 0;
-      categoryTotals[t.category] = (categoryTotals[t.category] || 0) + amount;
-      totalExpense += amount;
-    }
-
-    return Object.entries(categoryTotals).map(([category, amount]) => {
-      const percentage = totalExpense > 0 ? Number(((amount / totalExpense) * 100).toFixed(1)) : 0;
+    return [...new Set(expenses.map((t) => t.category))].map((category) => {
+      const amount = sumMoney(expenses.filter((t) => t.category === category).map((t) => t.amount));
 
       return {
-        category,
+        category: categoryLabel(category),
         amount,
-        percentage,
+        percentage: totalExpense > 0 ? Number(((amount / totalExpense) * 100).toFixed(1)) : 0,
       };
     });
   });
 
-  topTransactions = computed(() => {
-    const currentTransactions = this.filteredTransactions();
-    const expenses = currentTransactions.filter((t) => t.type === 'expense');
-
-    return [...expenses].sort((a, b) => Number(b.amount) - Number(a.amount)).slice(0, 5);
-  });
+  topTransactions = computed(() =>
+    this.filteredTransactions()
+      .filter((t) => t.type === 'expense')
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 5),
+  );
 
   monthlyTrend = computed(() => {
-    const allTransactions = this.transactions();
-    const result: { month: string; income: number; expense: number }[] = [];
-
     const [year, month] = this.selectedMonth().split('-').map(Number);
-    const baseDate = new Date(year, month - 1);
 
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(baseDate);
-      d.setMonth(d.getMonth() - i);
+    return [5, 4, 3, 2, 1, 0].map((monthsAgo) => {
+      const monthKey = toMonthKey(new Date(year, month - 1 - monthsAgo));
+      const transactions = this.transactionsOfMonth(monthKey);
 
-      const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      const monthTransactions = allTransactions.filter(
-        (t) => t.date && t.date.startsWith(monthKey),
-      );
-
-      const { totalIncome, totalExpense } = monthTransactions.reduce(
-        (acc, t) => {
-          const amount = Number(t.amount) || 0;
-          if (t.type === 'income') {
-            acc.totalIncome += amount;
-          } else if (t.type === 'expense') {
-            acc.totalExpense += amount;
-          }
-          return acc;
-        },
-        { totalIncome: 0, totalExpense: 0 },
-      );
-
-      result.push({
+      return {
         month: monthKey,
-        income: totalIncome,
-        expense: totalExpense,
-      });
-    }
-    return result;
+        income: this.totalOf(transactions, 'income'),
+        expense: this.totalOf(transactions, 'expense'),
+      };
+    });
   });
+
+  private transactionsOfMonth(monthKey: string): Transaction[] {
+    return this.scopedTransactions().filter((t) => toMonthKey(t.date) === monthKey);
+  }
+
+  private totalOf(transactions: Transaction[], type: Transaction['type']): number {
+    return sumMoney(transactions.filter((t) => t.type === type).map((t) => t.amount));
+  }
 }
