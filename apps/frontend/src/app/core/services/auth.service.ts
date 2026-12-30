@@ -1,6 +1,7 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, map, tap, catchError, throwError } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { Observable, catchError, defer, firstValueFrom, map, of, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export interface CurrentUser {
@@ -40,9 +41,12 @@ export function isTwoFactorRequired(res: LoginResult): res is TwoFactorRequiredR
   return (res as TwoFactorRequiredResponse).twoFactorRequired === true;
 }
 
+const REFRESH_LOCK_NAME = 'mybank-auth-refresh';
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private http = inject(HttpClient);
+  private router = inject(Router);
   private readonly TOKEN_KEY = 'access_token';
   private readonly REFRESH_TOKEN_KEY = 'refresh_token';
   private readonly USER_KEY = 'current_user';
@@ -98,17 +102,74 @@ export class AuthService {
     );
   }
 
-  refreshToken(): Observable<AuthResponse> {
+  /** Emits a fresh access token. */
+  refreshToken(): Observable<string> {
+    const staleToken = this.getRefreshToken();
+
+    // A refresh token works only once, so tabs must take turns.
+    if (!navigator.locks) {
+      return this.rotateRefreshToken(staleToken);
+    }
+
+    // `await` flattens the lock result, which some TypeScript DOM typings leave nested.
+    return defer(
+      async (): Promise<string> =>
+        await navigator.locks.request(REFRESH_LOCK_NAME, () =>
+          firstValueFrom(this.rotateRefreshToken(staleToken)),
+        ),
+    );
+  }
+
+  logout() {
     const refreshToken = this.getRefreshToken();
-    return this.http
-      .post<AuthResponse>(`${environment.apiUrl}/auth/refresh`, { refreshToken })
-      .pipe(
-        tap((res) => this.persistSession(res)),
-        catchError((err) => {
-          this.logout();
-          return throwError(() => err);
-        }),
-      );
+    this.clearSession();
+
+    if (refreshToken) {
+      // Best effort: the user is signed out locally even if this request fails.
+      this.http
+        .post(`${environment.apiUrl}/auth/logout`, { refreshToken })
+        .subscribe({ error: () => undefined });
+    }
+  }
+
+  getToken(): string | null {
+    return localStorage.getItem(this.TOKEN_KEY);
+  }
+
+  getRefreshToken(): string | null {
+    return localStorage.getItem(this.REFRESH_TOKEN_KEY);
+  }
+
+  private rotateRefreshToken(staleToken: string | null): Observable<string> {
+    return defer(() => {
+      // Another tab rotated the token or logged out while this one was waiting.
+      if (this.getRefreshToken() !== staleToken) {
+        const accessToken = this.getToken();
+        if (accessToken) return of(accessToken);
+
+        this.endSession();
+        return throwError(() => new Error('Session ended'));
+      }
+
+      return this.http
+        .post<AuthResponse>(`${environment.apiUrl}/auth/refresh`, { refreshToken: staleToken })
+        .pipe(
+          tap((res) => {
+            // Do not revive a session that was ended while the request was in flight.
+            if (this.getRefreshToken() === staleToken) {
+              this.persistSession(res);
+            }
+          }),
+          map((res) => res.accessToken),
+          catchError((err: HttpErrorResponse) => {
+            // Network or server errors must not sign the user out.
+            if (err.status === 401) {
+              this.endSession();
+            }
+            return throwError(() => err);
+          }),
+        );
+    });
   }
 
   private persistSession(res: AuthResponse) {
@@ -119,7 +180,7 @@ export class AuthService {
     this._currentUser.set(res.user);
   }
 
-  logout() {
+  private clearSession() {
     localStorage.removeItem(this.TOKEN_KEY);
     localStorage.removeItem(this.REFRESH_TOKEN_KEY);
     localStorage.removeItem(this.USER_KEY);
@@ -127,11 +188,8 @@ export class AuthService {
     this._currentUser.set(null);
   }
 
-  getToken(): string | null {
-    return localStorage.getItem(this.TOKEN_KEY);
-  }
-
-  getRefreshToken(): string | null {
-    return localStorage.getItem(this.REFRESH_TOKEN_KEY);
+  private endSession() {
+    this.clearSession();
+    void this.router.navigate(['/login']);
   }
 }

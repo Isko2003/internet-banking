@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, finalize, Observable, shareReplay, switchMap, throwError } from 'rxjs';
-import { AuthResponse, AuthService } from '../services/auth.service';
+import { AuthService } from '../services/auth.service';
 
 function withAuthHeader<T>(req: HttpRequest<T>, token: string): HttpRequest<T> {
   return req.clone({
@@ -9,7 +9,7 @@ function withAuthHeader<T>(req: HttpRequest<T>, token: string): HttpRequest<T> {
   });
 }
 
-let refreshInProgress$: Observable<AuthResponse> | null = null;
+let refreshInProgress$: Observable<string> | null = null;
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
@@ -32,8 +32,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         }
 
         return refreshInProgress$.pipe(
-          switchMap((res) => next(withAuthHeader(req, res.accessToken))),
-          catchError((refreshError) => throwError(() => refreshError)),
+          switchMap((accessToken) => next(withAuthHeader(req, accessToken))),
         );
       }
 
