@@ -8,7 +8,7 @@
     <input
       formControlName="search"
       placeholder="Axtar..."
-      class="flex-1 min-w-[200px] px-3 py-2 border border-line rounded-md text-sm"
+      class="flex-1 min-w-50 px-3 py-2 border border-line rounded-md text-sm"
     />
 
     <select formControlName="status" class="px-3 py-2 border border-line rounded-md text-sm">
@@ -21,13 +21,9 @@
 
     <select formControlName="category" class="px-3 py-2 border border-line rounded-md text-sm">
       <option value="all">Bütün kateqoriyalar</option>
-      <option value="Əyləncə">Əyləncə</option>
-      <option value="Market">Market</option>
-      <option value="Geyim">Geyim</option>
-      <option value="Maaş">Maaş</option>
-      <option value="Sağlamlıq">Sağlamlıq</option>
-      <option value="Nəqliyyat">Nəqliyyat</option>
-      <option value="Restoran">Restoran</option>
+      @for (category of categories; track category.key) {
+        <option [value]="category.key">{{ category.label }}</option>
+      }
     </select>
 
     <input
@@ -95,7 +91,7 @@
               {{ transaction.description }}
             </td>
             <td class="px-4 py-3 font-medium text-ink">
-              {{ transaction.category }}
+              {{ categoryLabel(transaction.category) }}
             </td>
             <td class="px-4 py-3 font-medium text-ink">
               {{ getAccountName(transaction.accountId) }}
