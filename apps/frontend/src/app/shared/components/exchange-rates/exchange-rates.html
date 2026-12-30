@@ -21,8 +21,10 @@
     </button>
   </div>
 
-  @if (!rateData()) {
+  @if (rateData() === undefined) {
     <p class="text-sm text-ink-faint">Yüklənir...</p>
+  } @else if (rateData() === null) {
+    <p class="text-sm text-red-600">Məzənnələr alınmadı. "Yenilə" düyməsini basın.</p>
   } @else {
     <div class="flex flex-col gap-2">
       @for (entry of rateData()!.rates | keyvalue; track entry.key) {
