@@ -6,18 +6,6 @@
   } @else {
     <div class="bg-card rounded-xl border border-line-light shadow-sm p-6 flex flex-col gap-5">
       <div class="flex items-center justify-between">
-        <span class="text-sm text-ink-muted">Dil</span>
-        <select
-          [ngModel]="settings()!.language"
-          (ngModelChange)="onLanguageChange($event)"
-          class="px-3 py-2 border border-line rounded-md text-sm bg-card text-ink"
-        >
-          <option value="az">Azərbaycan</option>
-          <option value="en">English</option>
-        </select>
-      </div>
-
-      <div class="flex items-center justify-between">
         <span class="text-sm text-ink-muted">Tema</span>
         <select
           [ngModel]="settings()!.theme"

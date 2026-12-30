@@ -42,6 +42,7 @@ export function isTwoFactorRequired(res: LoginResult): res is TwoFactorRequiredR
 }
 
 const REFRESH_LOCK_NAME = 'mybank-auth-refresh';
+export const LAST_ACTIVITY_KEY = 'last_activity';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -184,6 +185,7 @@ export class AuthService {
     localStorage.removeItem(this.TOKEN_KEY);
     localStorage.removeItem(this.REFRESH_TOKEN_KEY);
     localStorage.removeItem(this.USER_KEY);
+    localStorage.removeItem(LAST_ACTIVITY_KEY);
     this._isAuthenticated.set(false);
     this._currentUser.set(null);
   }

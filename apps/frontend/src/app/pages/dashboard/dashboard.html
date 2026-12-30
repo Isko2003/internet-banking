@@ -17,7 +17,7 @@
               [class.text-4xl]="first"
               [class.text-xl]="!first"
             >
-              {{ item.total | currency: item.currency : 'symbol' : '1.2-2' }}
+              <app-balance [amount]="item.total" [currency]="item.currency" />
             </p>
           }
         }

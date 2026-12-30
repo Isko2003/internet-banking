@@ -2,7 +2,7 @@
   <button (click)="onMenuClick()" class="text-xl text-ink-muted hover:text-ink">☰</button>
   <div class="font-bold text-lg text-mint">MyBank</div>
   <div class="flex items-center gap-4">
-    @if (unreadCount() > 0) {
+    @if (showBadge()) {
       <span class="bg-expense text-white text-xs rounded-full px-1.5 py-0.5">{{
         unreadCount()
       }}</span>

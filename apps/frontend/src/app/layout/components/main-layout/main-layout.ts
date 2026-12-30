@@ -1,10 +1,11 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { Header } from '../header/header';
 import { Footer } from '../footer/footer';
 import { Sidebar } from '../sidebar/sidebar';
 import { Toast } from '../../../shared/components/toast/toast';
 import { SettingsService } from '../../../core/services/settings.service';
+import { IdleLogoutService } from '../../../core/services/idle-logout.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -18,6 +19,7 @@ export class MainLayout {
 
   constructor() {
     this.settingsService.loadSettings();
+    inject(IdleLogoutService).watch(inject(DestroyRef));
   }
 
   toggleSidebar() {

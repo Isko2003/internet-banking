@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { CommonModule, CurrencyPipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { forkJoin, catchError, finalize, of } from 'rxjs';
 import { AccountService } from '../../core/services/account.service';
 import { CardService } from '../../core/services/card.service';
@@ -19,6 +19,8 @@ import { NotificationRow } from '../../shared/components/notification-row/notifi
 import { ExpenseChart } from '../../shared/components/expense-chart/expense-chart';
 import { ExchangeRates } from '../../shared/components/exchange-rates/exchange-rates';
 import { categoryLabel } from '../../core/constants/transaction-categories';
+import { Balance } from '../../shared/components/balance/balance';
+
 import {
   DEFAULT_CURRENCY,
   reportableTransactions,
@@ -30,7 +32,7 @@ import {
   standalone: true,
   imports: [
     CommonModule,
-    CurrencyPipe,
+    Balance,
     DashboardPanel,
     AccountRow,
     CardRow,
