@@ -11,10 +11,11 @@ import { Balance } from '../../shared/components/balance/balance';
 import { categoryLabel } from '../../core/constants/transaction-categories';
 import { downloadCsv, toCsv } from '../../core/utils/csv';
 import { sumMoney } from '../../core/utils/ledger';
+import { TopUpForm } from './top-up-form/top-up-form';
 
 @Component({
   selector: 'app-account-detail',
-  imports: [RouterLink, CurrencyPipe, TransactionRow, Balance],
+  imports: [RouterLink, CurrencyPipe, TransactionRow, Balance, TopUpForm],
   templateUrl: './account-detail.html',
   styleUrl: './account-detail.css',
 })
@@ -30,6 +31,10 @@ export class AccountDetail implements OnInit {
   hasError = signal(false);
 
   ngOnInit() {
+    this.loadData();
+  }
+
+  loadData() {
     forkJoin({
       account: this.accountService.getAccountById(this.id),
       transactions: this.transactionService.getTransactionByAccId(Number(this.id)),

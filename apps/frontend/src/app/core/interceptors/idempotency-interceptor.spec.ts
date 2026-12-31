@@ -43,6 +43,13 @@ describe('idempotencyInterceptor', () => {
     expect(new Set([first, second, third]).size).toBe(3);
   });
 
+  it('covers the demo top-up of any account', () => {
+    const topUpUrl = `${environment.apiUrl}/accounts/12/top-up`;
+    client.post(topUpUrl, { amount: 10 }).subscribe();
+
+    expect(http.expectOne(topUpUrl).request.headers.has('Idempotency-Key')).toBe(true);
+  });
+
   it('leaves other requests alone', () => {
     client.get(url).subscribe();
 
