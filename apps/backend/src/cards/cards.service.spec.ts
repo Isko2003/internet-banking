@@ -13,7 +13,7 @@ describe('CardsService', () => {
   };
   const prisma = {
     $transaction: jest.fn((run: (db: typeof tx) => unknown) => run(tx)),
-    card: { findUnique: jest.fn(), update: jest.fn() },
+    card: { findUnique: jest.fn(), findMany: jest.fn(), update: jest.fn() },
   };
   const service = new CardsService(prisma as unknown as PrismaService);
   const order = {
@@ -21,6 +21,8 @@ describe('CardsService', () => {
     type: 'debit',
     paymentSystem: 'Mastercard',
   } as const;
+
+  const account = { name: 'Main', balance: 250, currency: 'EUR' };
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -32,7 +34,7 @@ describe('CardsService', () => {
     tx.card.count.mockResolvedValue(0);
     tx.card.findUnique.mockResolvedValue(null);
     tx.card.create.mockImplementation(({ data }: CreateArgs) =>
-      Promise.resolve({ id: 1, balance: 0, ...data }),
+      Promise.resolve({ id: 1, balance: 0, account, ...data }),
     );
   });
 
@@ -66,8 +68,27 @@ describe('CardsService', () => {
     expect(tx.card.create).not.toHaveBeenCalled();
   });
 
+  it('shows the balance and currency of the linked account', async () => {
+    prisma.card.findMany.mockResolvedValue([
+      { id: 1, balance: 0, dailyLimit: 800, account },
+    ]);
+
+    const [card] = await service.findAllForUser(7);
+
+    expect(card).toMatchObject({
+      accountName: 'Main',
+      balance: 250,
+      currency: 'EUR',
+    });
+    expect(card).not.toHaveProperty('account');
+  });
+
   it('does not reactivate an expired card', async () => {
-    prisma.card.findUnique.mockResolvedValue({ userId: 7, status: 'expired' });
+    prisma.card.findUnique.mockResolvedValue({
+      userId: 7,
+      status: 'expired',
+      account,
+    });
 
     await expect(service.updateStatus(7, 1, 'active')).rejects.toThrow(
       BadRequestException,

@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { randomInt } from 'crypto';
-import { Card, PaymentSystem, Prisma } from '@prisma/client';
+import { PaymentSystem, Prisma } from '@prisma/client';
 import { startOfBankDay } from '../common/bank-time';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCardDto } from './dto/create-card.dto';
@@ -18,6 +18,13 @@ const CARD_PREFIXES: Record<PaymentSystem, string> = {
   Visa: '4169',
   Mastercard: '5103',
 };
+
+// A card has no money of its own: it shows the linked account
+const WITH_ACCOUNT = {
+  account: { select: { name: true, balance: true, currency: true } },
+} satisfies Prisma.CardInclude;
+
+type CardWithAccount = Prisma.CardGetPayload<{ include: typeof WITH_ACCOUNT }>;
 
 function randomDigits(length: number): string {
   return randomInt(0, 10 ** length)
@@ -34,10 +41,12 @@ function generateCardNumber(paymentSystem: PaymentSystem): string {
 export class CardsService {
   constructor(private prisma: PrismaService) {}
 
-  private serialize(card: Card) {
+  private serialize({ account, ...card }: CardWithAccount) {
     return {
       ...card,
-      balance: Number(card.balance),
+      accountName: account.name,
+      currency: account.currency,
+      balance: Number(account.balance),
       dailyLimit: Number(card.dailyLimit),
     };
   }
@@ -46,12 +55,16 @@ export class CardsService {
     const cards = await this.prisma.card.findMany({
       where: { userId },
       orderBy: { createdAt: 'asc' },
+      include: WITH_ACCOUNT,
     });
-    return cards.map((c: Card) => this.serialize(c));
+    return cards.map((c) => this.serialize(c));
   }
 
   async findOne(userId: number, id: number) {
-    const card = await this.prisma.card.findUnique({ where: { id } });
+    const card = await this.prisma.card.findUnique({
+      where: { id },
+      include: WITH_ACCOUNT,
+    });
     if (!card) throw new NotFoundException('Kart tapılmadı');
     if (card.userId !== userId) throw new ForbiddenException('İcazə yoxdur');
     return this.serialize(card);
@@ -97,6 +110,7 @@ export class CardsService {
           ),
           dailyLimit: dto.type === 'credit' ? 1500 : 800,
         },
+        include: WITH_ACCOUNT,
       });
 
       return this.serialize(card);
@@ -112,6 +126,7 @@ export class CardsService {
     const updated = await this.prisma.card.update({
       where: { id },
       data: { status },
+      include: WITH_ACCOUNT,
     });
     return this.serialize(updated);
   }
