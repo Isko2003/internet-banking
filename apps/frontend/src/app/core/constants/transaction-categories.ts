@@ -5,10 +5,10 @@ export interface TransactionCategory {
   label: string;
 }
 
-// Keys must match the categories written by the backend.
 export const TRANSACTION_CATEGORIES: TransactionCategory[] = [
   { key: 'transfer', label: 'Köçürmə' },
   { key: 'fee', label: 'Komissiya' },
+  { key: 'top_up', label: 'Demo balans artırma' },
   ...PAYMENT_CATEGORIES.map(({ key, label }) => ({ key, label })),
 ];
 
