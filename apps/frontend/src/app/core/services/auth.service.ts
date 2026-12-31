@@ -103,6 +103,19 @@ export class AuthService {
     );
   }
 
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http
+      .post<AuthResponse>(`${environment.apiUrl}/users/me/password`, {
+        currentPassword,
+        newPassword,
+      })
+      .pipe(
+        // The server revoked every old session, including the one of this device
+        tap((res) => this.persistSession(res)),
+        map(() => undefined),
+      );
+  }
+
   /** Emits a fresh access token. */
   refreshToken(): Observable<string> {
     const staleToken = this.getRefreshToken();
