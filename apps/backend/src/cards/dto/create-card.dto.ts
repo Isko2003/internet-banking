@@ -1,8 +1,9 @@
-import { IsEnum, IsInt, IsNotEmpty, IsString } from 'class-validator';
+import { IsEnum, IsInt, IsPositive } from 'class-validator';
 import { CardType, PaymentSystem } from '@prisma/client';
 
 export class CreateCardDto {
   @IsInt()
+  @IsPositive()
   accountId: number;
 
   @IsEnum(CardType)
@@ -10,8 +11,4 @@ export class CreateCardDto {
 
   @IsEnum(PaymentSystem)
   paymentSystem: PaymentSystem;
-
-  @IsString()
-  @IsNotEmpty()
-  holderName: string;
 }
