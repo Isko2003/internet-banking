@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   Logger,
@@ -14,6 +15,7 @@ import { AccountsService } from '../accounts/accounts.service';
 import { toSafeUser } from '../common/safe-user';
 import { OtpService } from '../otp/otp.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 
@@ -159,6 +161,51 @@ export class AuthService {
     }
 
     return { message: 'Çıxış edildi' };
+  }
+
+  async changePassword(userId: number, dto: ChangePasswordDto) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+
+    try {
+      // Same counter as login: a stolen session cannot guess the password
+      await this.checkPassword(user, dto.currentPassword);
+    } catch (error) {
+      if (!(error instanceof UnauthorizedException)) throw error;
+      // 401 would make the frontend refresh the token and send the request again
+      throw new BadRequestException('Cari şifrə yanlışdır');
+    }
+
+    if (dto.newPassword === dto.currentPassword) {
+      throw new BadRequestException(
+        'Yeni şifrə cari şifrədən fərqli olmalıdır',
+      );
+    }
+
+    const password = await bcrypt.hash(dto.newPassword, 10);
+    const activeSessions = { where: { userId, revoked: false } };
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.user.update({
+        where: { id: userId },
+        data: { password },
+      });
+
+      // The second pass catches a token rotated while the first one was waiting
+      await tx.refreshToken.updateMany({
+        ...activeSessions,
+        data: { revoked: true },
+      });
+      await tx.refreshToken.updateMany({
+        ...activeSessions,
+        data: { revoked: true },
+      });
+
+      // Only this device gets a new session
+      return this.buildAuthResponse(updated, randomUUID(), tx);
+    });
   }
 
   private async checkPassword(user: User, password: string): Promise<void> {
