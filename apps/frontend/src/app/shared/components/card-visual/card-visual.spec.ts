@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { Balance } from '../balance/balance';
 import { CardVisual } from './card-visual';
 
 describe('CardVisual', () => {
@@ -18,11 +20,19 @@ describe('CardVisual', () => {
       paymentSystem: 'visa',
       holderName: 'JOHN DOE',
       expiry: '12/28',
+      balance: 250,
+      currency: 'EUR',
     });
     await fixture.whenStable();
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('formats the balance in the currency of the linked account', () => {
+    const balance = fixture.debugElement.query(By.directive(Balance)).componentInstance as Balance;
+
+    expect(balance.currency()).toBe('EUR');
   });
 });
