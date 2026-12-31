@@ -2,6 +2,8 @@ export interface Card {
   id: number;
   userId: number;
   accountId: number;
+  accountName: string;
+  currency: string;
   number: string;
   type: 'debit' | 'credit' | 'virtual';
   paymentSystem: 'Visa' | 'Mastercard';

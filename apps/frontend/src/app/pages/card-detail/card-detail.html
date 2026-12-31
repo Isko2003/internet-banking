@@ -24,15 +24,19 @@
     >
       <div class="flex justify-between">
         <span class="text-ink-faint-500">Günlük limit</span>
-        <span class="font-medium">{{ c.dailyLimit | currency: 'AZN' : 'symbol' : '1.2-2' }}</span>
+        <span class="font-medium">{{
+          c.dailyLimit | currency: c.currency : 'symbol' : '1.2-2'
+        }}</span>
       </div>
       <div class="flex justify-between">
         <span class="text-ink-faint-500">Kart tipi</span>
         <span class="font-medium">{{ c.type }}</span>
       </div>
       <div class="flex justify-between">
-        <span class="text-ink-faint-500">Bağlı hesab ID</span>
-        <span class="font-medium">{{ c.accountId }}</span>
+        <span class="text-ink-faint-500">Bağlı hesab</span>
+        <a [routerLink]="['/accounts', c.accountId]" class="font-medium text-mint hover:underline">
+          {{ c.accountName }}
+        </a>
       </div>
     </div>
   </div>
