@@ -3,10 +3,11 @@ import { FormsModule } from '@angular/forms';
 import { UserSettings } from '../../core/models/user-settings.model';
 import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ChangePasswordForm } from './change-password-form/change-password-form';
 
 @Component({
   selector: 'app-settings',
-  imports: [FormsModule],
+  imports: [FormsModule, ChangePasswordForm],
   templateUrl: './settings.html',
   styleUrl: './settings.css',
 })
