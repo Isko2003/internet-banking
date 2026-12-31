@@ -12,3 +12,5 @@ export interface Card {
   contactless: boolean;
   dailyLimit: number;
 }
+
+export type CreateCardPayload = Pick<Card, 'accountId' | 'type' | 'paymentSystem'>;

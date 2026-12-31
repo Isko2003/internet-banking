@@ -1,0 +1,78 @@
+@if (!isOpen()) {
+  <button
+    type="button"
+    (click)="open()"
+    class="bg-navy text-white py-2 px-4 rounded-md text-sm font-medium hover:bg-navy-light"
+  >
+    + Yeni kart
+  </button>
+} @else {
+  <form
+    (ngSubmit)="submit()"
+    class="bg-card rounded-xl border border-line-light shadow-sm p-4 flex flex-wrap items-end gap-3"
+  >
+    <label class="flex flex-col gap-1 flex-1 min-w-[200px] text-sm text-ink-muted">
+      Bağlanacaq hesab
+      <select
+        name="accountId"
+        [ngModel]="accountId()"
+        (ngModelChange)="accountId.set($event)"
+        class="px-3 py-2 border border-line rounded-md text-sm"
+      >
+        @for (account of accounts(); track account.id) {
+          <option [ngValue]="account.id">{{ account.name }} ({{ account.currency }})</option>
+        }
+      </select>
+    </label>
+
+    <label class="flex flex-col gap-1 text-sm text-ink-muted">
+      Kart tipi
+      <select
+        name="type"
+        [ngModel]="type()"
+        (ngModelChange)="type.set($event)"
+        class="px-3 py-2 border border-line rounded-md text-sm"
+      >
+        <option value="debit">Debit</option>
+        <option value="credit">Credit</option>
+        <option value="virtual">Virtual</option>
+      </select>
+    </label>
+
+    <label class="flex flex-col gap-1 text-sm text-ink-muted">
+      Ödəniş sistemi
+      <select
+        name="paymentSystem"
+        [ngModel]="paymentSystem()"
+        (ngModelChange)="paymentSystem.set($event)"
+        class="px-3 py-2 border border-line rounded-md text-sm"
+      >
+        <option value="Visa">Visa</option>
+        <option value="Mastercard">Mastercard</option>
+      </select>
+    </label>
+
+    <button
+      type="submit"
+      [disabled]="!canSubmit()"
+      class="bg-navy text-white py-2 px-4 rounded-md text-sm font-medium hover:bg-navy-light disabled:opacity-50"
+    >
+      {{ isSubmitting() ? 'Göndərilir...' : 'Sifariş et' }}
+    </button>
+    <button
+      type="button"
+      (click)="close()"
+      [disabled]="isSubmitting()"
+      class="px-4 py-2 border border-line rounded-md text-sm text-ink-muted hover:bg-page"
+    >
+      Ləğv et
+    </button>
+
+    @if (!isLoadingAccounts() && accounts().length === 0 && !errorMessage()) {
+      <p class="w-full text-sm text-ink-faint">Kart üçün əvvəlcə aktiv hesab açın.</p>
+    }
+    @if (errorMessage()) {
+      <p role="alert" class="w-full text-sm text-expense">{{ errorMessage() }}</p>
+    }
+  </form>
+}

@@ -1,3 +1,9 @@
+@if (!isLoading() && !hasError()) {
+  <div class="mb-4">
+    <app-order-card-form (created)="onCardCreated($event)" />
+  </div>
+}
+
 @if (isLoading()) {
   <p>Yuklenir...</p>
 } @else if (hasError()) {
