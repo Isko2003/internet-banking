@@ -19,4 +19,10 @@ export class AccountService {
   createAccount(payload: CreateAccountPayload): Observable<Account> {
     return this.http.post<Account>(`${environment.apiUrl}/accounts`, payload);
   }
+
+  topUp(accountId: number, amount: number): Observable<Account> {
+    return this.http.post<Account>(`${environment.apiUrl}/accounts/${accountId}/top-up`, {
+      amount,
+    });
+  }
 }
