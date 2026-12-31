@@ -5,10 +5,11 @@ import { finalize } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { CardVisual } from '../../shared/components/card-visual/card-visual';
 import { RouterLink } from '@angular/router';
+import { OrderCardForm } from './order-card-form/order-card-form';
 
 @Component({
   selector: 'app-cards',
-  imports: [FormsModule, CardVisual, RouterLink],
+  imports: [FormsModule, CardVisual, RouterLink, OrderCardForm],
   templateUrl: './cards.html',
   styleUrl: './cards.css',
 })
@@ -40,6 +41,10 @@ export class Cards {
 
     return result;
   });
+
+  onCardCreated(card: Card) {
+    this.cards.update((current) => [...current, card]);
+  }
 
   private loadCardsData() {
     this.isLoading.set(true);
