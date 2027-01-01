@@ -82,7 +82,6 @@ model Card {
   status        CardStatus    @default(pending_activation)
   holderName    String
   contactless   Boolean       @default(false)
-  balance       Decimal       @default(0) @db.Decimal(15, 2) @ignore
   dailyLimit    Decimal       @default(0) @db.Decimal(15, 2)
 
   transactions Transaction[]
