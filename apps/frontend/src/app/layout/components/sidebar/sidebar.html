@@ -1,85 +1,37 @@
 <aside
-  class="fixed md:static top-0 left-0 h-full w-64 bg-card border-r border-line transform transition-transform duration-200 z-20"
-  [class.-translate-x-full]="!isOpen"
-  [class.translate-x-0]="isOpen"
+  id="main-menu"
+  class="fixed inset-y-0 left-0 z-50 flex w-60 flex-col overflow-y-auto border-r border-line bg-page transition-[translate,visibility] duration-150 lg:visible lg:z-20 lg:translate-x-0"
+  [class.-translate-x-full]="!isOpen()"
+  [class.invisible]="!isOpen()"
 >
-  <nav class="flex flex-col gap-1 p-4">
-    <a
-      routerLink="/dashboard"
-      routerLinkActive="bg-mint-light dark:bg-navy-light text-navy dark:text-mint"
-      class="px-3 py-2 rounded-md text-ink-muted hover:bg-page"
-      >Home</a
+  <div class="flex h-16 shrink-0 items-center justify-between px-6">
+    <span class="text-lg font-bold text-ink">MyBank</span>
+    <button
+      type="button"
+      aria-label="Close menu"
+      class="rounded-md p-2 text-ink-muted hover:bg-line-light lg:hidden"
+      (click)="closeMenu.emit()"
     >
+      ✕
+    </button>
+  </div>
 
-    <a
-      routerLink="/accounts"
-      routerLinkActive="bg-mint-light dark:bg-navy-light text-navy dark:text-mint"
-      class="px-3 py-2 rounded-md text-ink-muted hover:bg-page"
-      >Accounts</a
-    >
-
-    <a
-      routerLink="/cards"
-      routerLinkActive="bg-mint-light dark:bg-navy-light text-navy dark:text-mint"
-      class="px-3 py-2 rounded-md text-ink-muted hover:bg-page"
-      >Cards</a
-    >
-
-    <a
-      routerLink="/transactions"
-      routerLinkActive="bg-mint-light dark:bg-navy-light text-navy dark:text-mint"
-      class="px-3 py-2 rounded-md text-ink-muted hover:bg-page"
-      >Transactions</a
-    >
-
-    <a
-      routerLink="/transfers"
-      routerLinkActive="bg-mint-light dark:bg-navy-light text-navy dark:text-mint"
-      class="px-3 py-2 rounded-md text-ink-muted hover:bg-page"
-      >Transfers</a
-    >
-
-    <a
-      routerLink="/payments"
-      routerLinkActive="bg-mint-light dark:bg-navy-light text-navy dark:text-mint"
-      class="px-3 py-2 rounded-md text-ink-muted hover:bg-page"
-      >Payments</a
-    >
-
-    <a
-      routerLink="/templates"
-      routerLinkActive="bg-mint-light dark:bg-navy-light text-navy dark:text-mint"
-      class="px-3 py-2 rounded-md text-ink-muted hover:bg-page"
-      >Templates</a
-    >
-
-    <a
-      routerLink="/analytics"
-      routerLinkActive="bg-mint-light dark:bg-navy-light text-navy dark:text-mint"
-      class="px-3 py-2 rounded-md text-ink-muted hover:bg-page"
-      >Analytics</a
-    >
-
-    <a
-      routerLink="/notifications"
-      routerLinkActive="bg-mint-light dark:bg-navy-light text-navy dark:text-mint"
-      class="px-3 py-2 rounded-md text-ink-muted hover:bg-page"
-      >Notifications</a
-    >
-
-    <a
-      routerLink="/profile"
-      routerLinkActive="bg-mint-light dark:bg-navy-light text-navy dark:text-mint"
-      class="px-3 py-2 rounded-md text-ink-muted hover:bg-page"
-    >
-      Profile
-    </a>
-
-    <a
-      routerLink="/settings"
-      routerLinkActive="bg-mint-light dark:bg-navy-light text-navy dark:text-mint"
-      class="px-3 py-2 rounded-md text-ink-muted hover:bg-page"
-      >Settings</a
-    >
+  <nav aria-label="Main" class="p-3">
+    @for (group of groups; track $index) {
+      <ul class="space-y-1 border-line not-first:mt-3 not-first:border-t not-first:pt-3">
+        @for (item of group; track item.path) {
+          <li>
+            <a
+              [routerLink]="item.path"
+              routerLinkActive="bg-line-light font-medium text-ink!"
+              ariaCurrentWhenActive="page"
+              class="block rounded-md px-3 py-2 text-sm text-ink-muted hover:bg-line-light"
+              (click)="closeMenu.emit()"
+              >{{ item.label }}</a
+            >
+          </li>
+        }
+      </ul>
+    }
   </nav>
 </aside>

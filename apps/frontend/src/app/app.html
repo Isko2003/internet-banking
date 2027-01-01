@@ -1,12 +1,20 @@
 @if (demoCode(); as code) {
   <div
     role="status"
-    class="fixed top-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-navy text-white text-sm rounded-md shadow-lg px-4 py-2"
+    class="fixed inset-x-4 top-3 z-60 mx-auto flex w-fit items-center gap-3 rounded-lg border border-line bg-card px-4 py-2 text-sm text-ink shadow-md"
   >
     <span
-      >Demo rejimi: təsdiq kodu <strong class="tracking-widest">{{ code }}</strong></span
+      >Demo mode: your verification code is
+      <strong class="tracking-widest">{{ code }}</strong></span
     >
-    <button type="button" aria-label="Bağla" (click)="demoCode.set(null)">✕</button>
+    <button
+      type="button"
+      aria-label="Close"
+      class="text-ink-faint hover:text-ink"
+      (click)="demoCode.set(null)"
+    >
+      ✕
+    </button>
   </div>
 }
 <router-outlet />
