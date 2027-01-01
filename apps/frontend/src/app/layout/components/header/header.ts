@@ -1,17 +1,19 @@
-import { Component, computed, EventEmitter, inject, Output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { NotificationService } from '../../../core/services/notification.service';
 import { SettingsService } from '../../../core/services/settings.service';
 
 @Component({
   selector: 'app-header',
-  imports: [],
+  imports: [RouterLink],
   templateUrl: './header.html',
   styleUrl: './header.css',
 })
 export class Header {
-  @Output() menuToggle = new EventEmitter<void>();
+  menuOpen = input(false);
+  menuToggle = output<void>();
+
   private authService = inject(AuthService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
@@ -28,10 +30,6 @@ export class Header {
     const user = this.currentUser();
     return user ? `${user.firstName} ${user.lastName}` : 'User';
   });
-
-  onMenuClick() {
-    this.menuToggle.emit();
-  }
 
   onLogout() {
     this.authService.logout();

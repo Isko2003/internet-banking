@@ -3,49 +3,77 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-navy: #1b2a4b;
-  --color-navy-light: #2a3f6b;
-  --color-navy-dark: #121d33;
-  --color-mint: #00b8a9;
-  --color-mint-light: #e6fbf9;
-  --color-expense: #e4572e;
-
-  --color-page: #f5f6f8;
+  /* Surfaces and text */
+  --color-page: #f6f6f6;
   --color-card: #ffffff;
-  --color-line: #e5e7eb;
-  --color-line-light: #f3f4f6;
-  --color-ink: #1b2a4b;
-  --color-ink-muted: #4b5563;
-  --color-ink-faint: #9ca3af;
+  --color-line: #e4e4e4;
+  --color-line-light: #ececec;
+  --color-ink: #141414;
+  --color-ink-muted: #555555;
+  --color-ink-faint: #6b6b6b;
 
-  --font-display: 'Space Grotesk', sans-serif;
-  --font-body: 'Inter', sans-serif;
+  /* Actions and status */
+  --color-primary: #007a63;
+  --color-primary-hover: #00634f;
+  --color-primary-soft: #e3f4f0;
+  --color-on-primary: #ffffff;
+  --color-danger: #c62828;
+  --color-success: #007a63;
+  --color-warning: #9a5b00;
+
+  /* Old names, still used by pages that are not redesigned yet. Removed in the last step. */
+  --color-navy: #007a63;
+  --color-navy-light: #00634f;
+  --color-navy-dark: #0f0f0f;
+  --color-mint: var(--color-primary);
+  --color-mint-light: var(--color-primary-soft);
+  --color-expense: var(--color-danger);
+
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-display: 'Inter', system-ui, sans-serif;
 }
 
-
 .dark {
-  --color-page: #121d33;
-  --color-card: #1b2a4b;
-  --color-line: #2a3f6b;
-  --color-line-light: #24365e;
-  --color-ink: #f5f6f8;
-  --color-ink-muted: #a8b3c7;
-  --color-ink-faint: #6b7a9c;
+  --color-page: #0f0f0f;
+  --color-card: #191919;
+  --color-line: #2a2a2a;
+  --color-line-light: #222222;
+  --color-ink: #f4f4f4;
+  --color-ink-muted: #b4b4b4;
+  --color-ink-faint: #989898;
+
+  --color-primary: #00d4aa;
+  --color-primary-hover: #33ddbb;
+  --color-primary-soft: #0f2e28;
+  --color-on-primary: #04211b;
+  --color-danger: #ff6b6b;
+  --color-success: #00d4aa;
+  --color-warning: #f5b83d;
+
+  --color-mint: var(--color-primary);
+  --color-mint-light: var(--color-primary-soft);
+  --color-expense: var(--color-danger);
 
   color-scheme: dark;
 }
 
-body {
-  font-family: var(--font-body);
-  background-color: var(--color-page);
-  color: var(--color-ink);
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
-}
-button {
-  cursor: pointer;
-}
-a {
-  text-decoration: none;
+@layer base {
+  body {
+    font-family: var(--font-body);
+    background-color: var(--color-page);
+    color: var(--color-ink);
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 }

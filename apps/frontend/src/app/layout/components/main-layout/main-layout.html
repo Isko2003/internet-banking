@@ -1,14 +1,29 @@
-<div class="flex flex-col min-h-screen bg-page text-ink">
-  <app-header (menuToggle)="toggleSidebar()" class="fixed top-0 left-0 right-0 h-16 z-30" />
+<div class="min-h-screen bg-page text-ink">
+  <app-header
+    class="fixed top-0 right-0 left-0 z-30 block lg:left-60"
+    [menuOpen]="menuOpen()"
+    (menuToggle)="toggleMenu()"
+  />
 
-  <div class="flex flex-1 pt-16">
-    <app-sidebar [isOpen]="sidebarOpen()" />
-    <main class="flex-1 p-6 overflow-y-auto" [class.md:ml-64]="sidebarOpen()">
-      <router-outlet />
+  @if (menuOpen()) {
+    <div
+      class="fixed inset-0 z-40 bg-black/50 lg:hidden"
+      aria-hidden="true"
+      data-testid="menu-backdrop"
+      (click)="closeMenu()"
+    ></div>
+  }
+
+  <app-sidebar [isOpen]="menuOpen()" (closeMenu)="closeMenu()" />
+
+  <div class="flex min-h-screen flex-col pt-16 lg:pl-60">
+    <main class="min-w-0 flex-1 p-4 sm:p-6">
+      <div class="mx-auto w-full max-w-6xl">
+        <router-outlet />
+      </div>
     </main>
+    <app-footer />
   </div>
-
-  <app-footer class="mt-auto" />
 
   <app-toast />
 </div>

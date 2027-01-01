@@ -12,17 +12,24 @@ import { IdleLogoutService } from '../../../core/services/idle-logout.service';
   imports: [RouterOutlet, Header, Sidebar, Footer, Toast],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.css',
+  host: { '(document:keydown.escape)': 'closeMenu()' },
 })
 export class MainLayout {
   private settingsService = inject(SettingsService);
-  sidebarOpen = signal(true);
+
+  /** Only matters below the lg breakpoint; on wide screens the sidebar is always visible. */
+  menuOpen = signal(false);
 
   constructor() {
     this.settingsService.loadSettings();
     inject(IdleLogoutService).watch(inject(DestroyRef));
   }
 
-  toggleSidebar() {
-    this.sidebarOpen.update((v) => !v);
+  toggleMenu() {
+    this.menuOpen.update((open) => !open);
+  }
+
+  closeMenu() {
+    this.menuOpen.set(false);
   }
 }
