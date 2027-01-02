@@ -1,95 +1,92 @@
 @if (isLoading()) {
-  <p>Yuklenir...</p>
+  <p role="status" class="text-sm text-ink-faint">Loading account...</p>
 } @else if (hasError()) {
-  <p>Hesab tapilmadi...</p>
+  <div role="alert" class="panel border-danger text-sm">
+    <p>We could not load this account.</p>
+    <a routerLink="/accounts" class="mt-2 inline-block text-primary">Back to accounts</a>
+  </div>
 } @else if (account(); as acc) {
-  <div class="flex flex-col gap-4">
-    <a routerLink="/accounts" class="text-mint hover:underline text-sm">← Hesablara qayıt</a>
+  <div class="flex flex-col gap-5">
+    <a routerLink="/accounts" class="self-start text-sm text-primary hover:underline"
+      >Back to accounts</a
+    >
 
-    <div class="bg-card rounded-xl border border-line-light shadow-sm p-6">
-      <h1 class="font-display text-xl font-bold text-ink">{{ acc.name }}</h1>
-      <p class="text-sm text-ink-faint font-mono mt-1">{{ acc.iban }}</p>
-      <span
-        class="text-xs px-2 py-0.5 rounded-full"
-        [class.bg-mint-light]="acc.status === 'active'"
-        [class.text-mint]="acc.status === 'active'"
-        [class.bg-red-50]="acc.status === 'blocked'"
-        [class.text-expense]="acc.status === 'blocked'"
-        [class.bg-page]="acc.status === 'closed'"
-        [class.text-ink-faint]="acc.status === 'closed'"
-        >{{ acc.status }}</span
-      >
-      <div class="flex gap-3">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h1 class="text-2xl font-semibold">{{ acc.name }}</h1>
+        <p class="text-sm break-all text-ink-muted">{{ acc.iban }}</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
         <a
-          [routerLink]="['/transfers']"
+          routerLink="/transfers"
           [state]="{ prefillDebitAccountId: acc.id }"
-          class="flex-1 text-center bg-navy text-white py-2 rounded-md text-sm font-medium hover:bg-navy-light transition-colors"
+          class="btn btn-primary"
+          >Transfer</a
         >
-          Transfer et
-        </a>
-        <button
-          (click)="onDownloadStatement()"
-          class="flex-1 bg-card border border-line text-ink-muted py-2 rounded-md text-sm font-medium hover:bg-page transition-colors"
-        >
-          Çıxarış yüklə
+        <button type="button" class="btn btn-secondary" (click)="onDownloadStatement()">
+          Download statement
         </button>
       </div>
     </div>
 
-    <div class="bg-navy text-white rounded-xl p-6">
-      <p class="text-sm text-white/70">Balans</p>
-      <p class="font-display text-3xl font-bold tabular-nums mt-1">
-        <app-balance [amount]="acc.balance" [currency]="acc.currency" />
-      </p>
-      <p class="text-sm text-white/70 mt-3">
-        Bloklanmış məbləğ: {{ acc.blockedAmount | currency: acc.currency : 'symbol' : '1.2-2' }}
-      </p>
-    </div>
+    <dl class="flex flex-wrap gap-px overflow-hidden rounded-lg border border-line bg-line">
+      <div class="min-w-60 flex-[1.4] bg-card p-5">
+        <dt class="text-sm text-ink-muted">Balance</dt>
+        <dd class="mt-1 text-3xl font-bold tracking-tight tabular-nums">
+          <app-balance [amount]="acc.balance" [currency]="acc.currency" />
+        </dd>
+      </div>
+      <div class="min-w-40 flex-1 bg-card p-5">
+        <dt class="text-sm text-ink-muted">Blocked amount</dt>
+        <dd class="mt-1 tabular-nums">
+          {{ acc.blockedAmount | number: '1.2-2' }} {{ acc.currency }}
+        </dd>
+      </div>
+      <div class="min-w-40 flex-1 bg-card p-5">
+        <dt class="text-sm text-ink-muted">Status</dt>
+        <dd class="mt-1 capitalize" [class.text-danger]="acc.status !== 'active'">
+          {{ acc.status }}
+        </dd>
+      </div>
+      <div class="min-w-40 flex-1 bg-card p-5">
+        <dt class="text-sm text-ink-muted">Opened</dt>
+        <dd class="mt-1">{{ acc.openedDate | date: 'd MMM y' }}</dd>
+      </div>
+    </dl>
 
     @if (acc.status === 'active') {
       <app-top-up-form [accountId]="acc.id" [currency]="acc.currency" (toppedUp)="loadData()" />
     }
 
-    <div
-      class="bg-card rounded-xl border border-line-light shadow-sm p-6 flex flex-col gap-2 text-sm"
-    >
-      <div class="flex justify-between">
-        <span class="text-ink-faint">Valyuta</span>
-        <span class="font-medium">{{ acc.currency }}</span>
-      </div>
-      <div class="flex justify-between">
-        <span class="text-ink-faint">Açılış tarixi</span>
-        <span class="font-medium">{{ acc.openedDate }}</span>
-      </div>
-    </div>
+    <section class="panel">
+      <h2 class="font-semibold">Transactions</h2>
 
-    <div class="bg-card rounded-xl border border-line-light shadow-sm p-6">
-      <h2 class="font-display font-semibold text-ink mb-3">Son əməliyyatlar</h2>
-
-      <div class="flex gap-9 mb-4 pb-4 border-b border-line-light">
+      <div class="mt-3 flex flex-wrap gap-8 border-b border-line pb-4">
         <div>
-          <p class="text-xs text-ink-faint">Gələn</p>
-          <p class="text-mint font-medium tabular-nums">
-            {{ totalIncoming() | currency: acc.currency : 'symbol' : '1.2-2' }}
+          <p class="text-xs text-ink-faint">Money in</p>
+          <p class="font-medium text-success tabular-nums">
+            {{ totalIncoming() | number: '1.2-2' }} {{ acc.currency }}
           </p>
         </div>
         <div>
-          <p class="text-xs text-ink-faint">Gedən</p>
-          <p class="text-expense font-medium tabular-nums">
-            {{ totalOutgoing() | currency: acc.currency : 'symbol' : '1.2-2' }}
+          <p class="text-xs text-ink-faint">Money out</p>
+          <p class="font-medium tabular-nums">
+            {{ totalOutgoing() | number: '1.2-2' }} {{ acc.currency }}
           </p>
         </div>
       </div>
 
-      @if (transactions().length === 0) {
-        <p>Tranzaksiya yoxdur.</p>
-      } @else {
-        <div class="flex flex-col gap-2">
-          @for (transaction of transactions(); track transaction.id) {
-            <app-transaction-row [transaction]="transaction" />
-          }
-        </div>
-      }
-    </div>
+      <ul>
+        @for (transaction of transactions(); track transaction.id) {
+          <li class="border-t border-line first:border-t-0">
+            <a [routerLink]="['/transactions', transaction.id]" class="block py-3">
+              <app-transaction-row [transaction]="transaction" />
+            </a>
+          </li>
+        } @empty {
+          <li class="pt-3 text-sm text-ink-faint">No transactions yet.</li>
+        }
+      </ul>
+    </section>
   </div>
 }

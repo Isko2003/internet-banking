@@ -1,33 +1,27 @@
-<form
-  (ngSubmit)="submit()"
-  class="bg-card rounded-xl border border-line-light shadow-sm p-6 flex flex-wrap items-end gap-3"
->
-  <label class="flex flex-col gap-1 flex-1 min-w-50 text-sm text-ink-muted">
-    Demo balans artırma ({{ currency() }})
+<form class="panel flex flex-wrap items-end gap-3" (ngSubmit)="submit()">
+  <label class="flex min-w-50 flex-1 flex-col gap-1 text-sm text-ink-muted">
+    Demo top-up ({{ currency() }})
     <input
       type="number"
       name="amount"
       min="0.01"
       step="0.01"
+      class="field"
       [max]="maxAmount"
       [ngModel]="amount()"
       (ngModelChange)="amount.set($event)"
-      class="px-3 py-2 border border-line rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-mint"
     />
   </label>
 
-  <button
-    type="submit"
-    [disabled]="!canSubmit()"
-    class="bg-navy text-white py-2 px-4 rounded-md text-sm font-medium hover:bg-navy-light disabled:opacity-50"
-  >
-    {{ isSubmitting() ? 'Göndərilir...' : 'Artır' }}
+  <button type="submit" class="btn btn-primary" [disabled]="!canSubmit()">
+    {{ isSubmitting() ? 'Sending...' : 'Top up' }}
   </button>
 
   <p class="w-full text-xs text-ink-faint">
-    Bu, simulyasiyadır: real pul daxil olmur. Bir dəfəyə ən çox {{ maxAmount }} {{ currency() }}.
+    This is a simulation and no real money is added. Up to {{ maxAmount }} {{ currency() }} at a
+    time.
   </p>
   @if (errorMessage()) {
-    <p role="alert" class="w-full text-sm text-expense">{{ errorMessage() }}</p>
+    <p role="alert" class="w-full text-sm text-danger">{{ errorMessage() }}</p>
   }
 </form>
