@@ -1,38 +1,38 @@
-<div class="flex flex-col gap-4">
-  <div class="flex items-center justify-between">
-    <div class="flex gap-2">
+<div class="flex flex-col gap-3">
+  <div class="flex items-center justify-between gap-2">
+    <div class="flex gap-1" role="group" aria-label="Base currency">
       @for (currency of currencies; track currency) {
         <button
-          (click)="onCurrencyChange(currency)"
-          class="px-3 py-1 text-xs rounded-full border transition-colors"
-          [class.bg-navy]="rateData()?.base === currency"
-          [class.text-white]="rateData()?.base === currency"
-          [class.border-navy]="rateData()?.base === currency"
+          type="button"
+          class="rounded-md border px-3 py-1 text-xs"
+          [attr.aria-pressed]="rateData()?.base === currency"
+          [class.bg-primary]="rateData()?.base === currency"
+          [class.text-on-primary]="rateData()?.base === currency"
+          [class.border-primary]="rateData()?.base === currency"
           [class.border-line]="rateData()?.base !== currency"
           [class.text-ink-muted]="rateData()?.base !== currency"
+          (click)="onCurrencyChange(currency)"
         >
           {{ currency }}
         </button>
       }
     </div>
 
-    <button (click)="onRefresh()" class="text-xs text-mint hover:text-ink transition-colors">
-      Yenilə
-    </button>
+    <button type="button" class="text-xs text-primary" (click)="onRefresh()">Refresh</button>
   </div>
 
   @if (rateData() === undefined) {
-    <p class="text-sm text-ink-faint">Yüklənir...</p>
+    <p class="text-sm text-ink-faint">Loading...</p>
   } @else if (rateData() === null) {
-    <p class="text-sm text-red-600">Məzənnələr alınmadı. "Yenilə" düyməsini basın.</p>
+    <p class="text-sm text-danger">Rates are unavailable. Press Refresh to try again.</p>
   } @else {
-    <div class="flex flex-col gap-2">
+    <ul class="text-sm">
       @for (entry of rateData()!.rates | keyvalue; track entry.key) {
-        <div class="flex justify-between text-sm">
-          <span class="text-ink-muted">1 {{ rateData()!.base }} =</span>
-          <span class="font-medium tabular-nums text-ink">{{ entry.value }} {{ entry.key }}</span>
-        </div>
+        <li class="flex justify-between border-t border-line py-2 first:border-t-0">
+          <span class="text-ink-muted">1 {{ rateData()!.base }}</span>
+          <span class="tabular-nums">{{ entry.value }} {{ entry.key }}</span>
+        </li>
       }
-    </div>
+    </ul>
   }
 </div>

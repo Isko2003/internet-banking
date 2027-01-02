@@ -1,16 +1,16 @@
-import { CurrencyPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { SettingsService } from '../../../core/services/settings.service';
 
 /** Shows a money amount, or dots when the user chose to hide balances. */
 @Component({
   selector: 'app-balance',
-  imports: [CurrencyPipe],
+  imports: [DecimalPipe],
   template: `
     @if (hidden()) {
       <span class="tracking-widest">••••••</span>
     } @else {
-      {{ amount() | currency: currency() : 'symbol' : '1.2-2' }}
+      {{ amount() | number: '1.2-2' }} {{ currency() }}
     }
   `,
 })

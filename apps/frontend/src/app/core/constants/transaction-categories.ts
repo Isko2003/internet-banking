@@ -6,9 +6,9 @@ export interface TransactionCategory {
 }
 
 export const TRANSACTION_CATEGORIES: TransactionCategory[] = [
-  { key: 'transfer', label: 'Köçürmə' },
-  { key: 'fee', label: 'Komissiya' },
-  { key: 'top_up', label: 'Demo balans artırma' },
+  { key: 'transfer', label: 'Transfer' },
+  { key: 'fee', label: 'Fee' },
+  { key: 'top_up', label: 'Demo top-up' },
   ...PAYMENT_CATEGORIES.map(({ key, label }) => ({ key, label })),
 ];
 

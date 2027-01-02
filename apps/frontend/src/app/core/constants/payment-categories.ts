@@ -5,9 +5,9 @@ export interface PaymentCategoryConfig {
 }
 
 export const PAYMENT_CATEGORIES: PaymentCategoryConfig[] = [
-  { key: 'mobile', label: 'Mobil ödəniş', icon: '📱' },
-  { key: 'internet', label: 'İnternet', icon: '🌐' },
-  { key: 'utilities', label: 'Kommunal', icon: '💡' },
-  { key: 'fines', label: 'Cərimələr', icon: '🚔' },
-  { key: 'education', label: 'Təhsil', icon: '🎓' },
+  { key: 'mobile', label: 'Mobile', icon: '📱' },
+  { key: 'internet', label: 'Internet', icon: '🌐' },
+  { key: 'utilities', label: 'Utilities', icon: '💡' },
+  { key: 'fines', label: 'Fines', icon: '🚔' },
+  { key: 'education', label: 'Education', icon: '🎓' },
 ];

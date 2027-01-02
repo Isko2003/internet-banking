@@ -1,220 +1,195 @@
-<div class="flex flex-col gap-6 font-body">
-  <div class="relative overflow-hidden rounded-2xl bg-navy text-ink-faint p-8">
-    <div class="absolute -right-10 -top-10 w-56 h-56 rounded-full bg-mint/20 blur-2xl"></div>
-    <div class="relative">
-      <p class="text-sm text-white">Xoş gəldin,</p>
-      <h1 class="font-display text-2xl font-bold mt-1 text-white">
-        {{ displayName()?.firstName }} {{ displayName()?.lastName }}
-      </h1>
-      <div class="mt-6">
-        <p class="text-sm text-white">Ümumi balans</p>
-        @if (isLoading()) {
-          <div class="h-9 w-40 bg-white/10 rounded animate-pulse mt-2"></div>
-        } @else {
-          @for (item of balanceTotals(); track item.currency; let first = $first) {
-            <p
-              class="font-display font-bold tabular-nums mt-1 text-white"
-              [class.text-4xl]="first"
-              [class.text-xl]="!first"
-            >
-              <app-balance [amount]="item.total" [currency]="item.currency" />
-            </p>
-          }
-        }
-      </div>
-    </div>
-  </div>
-
-  @if (hasError()) {
-    <div class="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 text-sm">
-      Məlumatları yükləmək mümkün olmadı. Yenidən cəhd edin.
-    </div>
-  }
-
-  <app-dashboard-panel title="Sürətli əməliyyatlar" [isLoading]="false" [isEmpty]="false">
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
-      <a
-        routerLink="/transfers"
-        class="flex flex-col items-center gap-2 p-3 rounded-lg hover:bg-mint-light hover:text-black transition-colors"
-      >
-        <div class="w-10 h-10 rounded-full bg-navy flex items-center justify-center text-ink-faint">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M8 7h12m0 0l-4-4m4 4l-4 4M16 17H4m0 0l4 4m-4-4l4-4"
-            />
-          </svg>
-        </div>
-        <span class="text-xs text-ink-faint-700 text-center">Hesablar arası köçürmə</span>
-      </a>
-
+<div class="flex flex-col gap-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-semibold">Dashboard</h1>
+    <div class="flex flex-wrap gap-2">
       <a
         routerLink="/transfer-to-user"
         [queryParams]="{ type: 'external' }"
-        class="flex flex-col items-center gap-2 p-3 rounded-lg hover:bg-mint-light hover:text-black transition-colors"
+        class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover"
+        >Send money</a
       >
-        <div class="w-10 h-10 rounded-full bg-navy flex items-center justify-center text-ink-faint">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M17 8l4 4m0 0l-4 4m4-4H3"
-            />
-          </svg>
-        </div>
-        <span class="text-xs text-ink-faint-700 text-center">Başqa istifadəçiyə köçürmə</span>
-      </a>
-
       <a
         routerLink="/payments"
-        class="flex flex-col items-center gap-2 p-3 rounded-lg hover:bg-mint-light hover:text-black transition-colors"
+        class="rounded-lg border border-line bg-card px-4 py-2 text-sm font-medium hover:bg-line-light"
+        >Pay a bill</a
       >
-        <div class="w-10 h-10 rounded-full bg-navy flex items-center justify-center text-ink-faint">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M3 10h18M7 15h1m4 0h1m-7 4h12a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-            />
-          </svg>
-        </div>
-        <span class="text-xs text-ink-faint-700 text-center">Mobil ödəniş</span>
-      </a>
-
       <a
-        routerLink="/templates"
-        class="flex flex-col items-center gap-2 p-3 rounded-lg hover:bg-mint-light hover:text-black transition-colors"
+        routerLink="/transfers"
+        class="rounded-lg border border-line bg-card px-4 py-2 text-sm font-medium hover:bg-line-light"
+        >Between accounts</a
       >
-        <div class="w-10 h-10 rounded-full bg-navy flex items-center justify-center text-ink-faint">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-            />
-          </svg>
-        </div>
-        <span class="text-xs text-ink-faint-700 text-center">Şablon yarat</span>
-      </a>
-
-      <a
-        routerLink="/transactions"
-        class="flex flex-col items-center gap-2 p-3 rounded-lg hover:bg-mint-light hover:text-black transition-colors"
-      >
-        <div class="w-10 h-10 rounded-full bg-navy flex items-center justify-center text-ink-faint">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"
-            />
-          </svg>
-        </div>
-        <span class="text-xs text-ink-faint-700 text-center">Bütün əməliyyatlar</span>
-      </a>
     </div>
-  </app-dashboard-panel>
-
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-    <app-dashboard-panel
-      title="Hesablar"
-      [isLoading]="isLoading()"
-      [isEmpty]="accounts().length === 0"
-      emptyMessage="Hesab tapılmadı"
-    >
-      <div class="flex flex-col gap-2">
-        @for (account of accounts(); track account.id) {
-          <app-account-row [account]="account" />
-        }
-      </div>
-    </app-dashboard-panel>
-
-    <app-dashboard-panel
-      title="Kartlar"
-      [isLoading]="isLoading()"
-      [isEmpty]="cards().length === 0"
-      emptyMessage="Kart tapılmadı"
-    >
-      <div class="flex flex-col gap-2">
-        @for (card of cards(); track card.id) {
-          <app-card-row [card]="card" />
-        }
-      </div>
-    </app-dashboard-panel>
-
-    <app-dashboard-panel
-      title="Son əməliyyatlar"
-      [isLoading]="isLoading()"
-      [isEmpty]="transactions().length === 0"
-      emptyMessage="Əməliyyat tapılmadı"
-    >
-      <div class="flex flex-col gap-2">
-        @for (tx of transactions(); track tx.id) {
-          <app-transaction-row [transaction]="tx" />
-        }
-      </div>
-    </app-dashboard-panel>
-
-    <app-dashboard-panel
-      title="Bildirişlər"
-      [isLoading]="isLoading()"
-      [isEmpty]="notifications().length === 0"
-      emptyMessage="Bildiriş yoxdur"
-    >
-      <div class="flex flex-col gap-3">
-        @for (n of notifications(); track n.id) {
-          <app-notification-row [notification]="n" />
-        }
-      </div>
-    </app-dashboard-panel>
-
-    <app-dashboard-panel
-      title="Xərclərin bölgüsü (AZN)"
-      [isLoading]="isLoading()"
-      [isEmpty]="chartTransactions().length === 0"
-      emptyMessage="Xərc tapılmadı"
-    >
-      <app-expense-chart [transactions]="chartTransactions()" />
-    </app-dashboard-panel>
-
-    <app-dashboard-panel title="Valyuta məzənnələri" [isLoading]="false" [isEmpty]="false">
-      <app-exchange-rates />
-    </app-dashboard-panel>
   </div>
+
+  @if (isLoading()) {
+    <p role="status" class="text-sm text-ink-faint">Loading your dashboard...</p>
+  } @else if (hasError()) {
+    <div role="alert" class="rounded-lg border border-danger bg-card p-5">
+      <p class="text-sm">We could not load your dashboard.</p>
+      <button
+        type="button"
+        class="mt-3 rounded-lg border border-line px-4 py-2 text-sm font-medium hover:bg-line-light"
+        (click)="load()"
+      >
+        Try again
+      </button>
+    </div>
+  } @else {
+    <section
+      aria-label="Balances"
+      class="flex flex-wrap gap-px overflow-hidden rounded-lg border border-line bg-line"
+    >
+      <div class="min-w-60 flex-[1.4] bg-card p-5">
+        <p class="text-sm text-ink-muted">Total balance</p>
+        @for (item of totals(); track item.currency; let first = $first) {
+          <p
+            class="mt-1 font-bold tracking-tight tabular-nums"
+            [class.text-3xl]="first"
+            [class.text-lg]="!first"
+          >
+            <app-balance [amount]="item.total" [currency]="item.currency" />
+          </p>
+        }
+      </div>
+
+      @for (account of visibleAccounts(); track account.id) {
+        <a
+          [routerLink]="['/accounts', account.id]"
+          class="min-w-48 flex-1 bg-card p-5 hover:bg-line-light"
+        >
+          <p class="truncate text-sm text-ink-muted">{{ account.name }}</p>
+          <p class="mt-1 text-xl font-semibold tabular-nums">
+            <app-balance [amount]="account.balance" [currency]="account.currency" />
+          </p>
+          <p class="mt-1 text-sm text-ink-faint">
+            {{ account.iban.slice(0, 4) }} •••• {{ account.iban.slice(-4) }}
+          </p>
+          @if (account.status !== 'active') {
+            <p class="mt-1 text-sm text-danger capitalize">{{ account.status }}</p>
+          }
+        </a>
+      } @empty {
+        <div class="min-w-48 flex-1 bg-card p-5 text-sm text-ink-faint">
+          <p>You have no accounts yet.</p>
+          <a routerLink="/accounts" class="mt-2 inline-block text-primary">Open an account</a>
+        </div>
+      }
+    </section>
+
+    @if (hiddenAccountCount() > 0) {
+      <a routerLink="/accounts" class="-mt-3 self-start text-sm text-primary">
+        View all {{ accounts().length }} accounts
+      </a>
+    }
+
+    <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <section class="min-w-0 rounded-lg border border-line bg-card p-5">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="font-semibold">Recent transactions</h2>
+          <a routerLink="/transactions" class="text-sm text-ink-muted hover:text-ink">View all</a>
+        </div>
+
+        @if (recentTransactions().length === 0) {
+          <p class="mt-3 text-sm text-ink-faint">No transactions yet.</p>
+        } @else {
+          <table class="mt-3 w-full table-fixed text-sm">
+            <thead class="text-left text-xs text-ink-faint">
+              <tr>
+                <th scope="col" class="py-2 font-medium">Description</th>
+                <th scope="col" class="hidden w-36 py-2 font-medium md:table-cell">Category</th>
+                <th scope="col" class="hidden w-20 py-2 font-medium sm:table-cell">Date</th>
+                <th scope="col" class="w-32 py-2 text-right font-medium">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (tx of recentTransactions(); track tx.id) {
+                <tr class="border-t border-line">
+                  <td class="py-3 pr-3">
+                    <a
+                      [routerLink]="['/transactions', tx.id]"
+                      class="block truncate hover:text-primary"
+                      >{{ tx.description }}</a
+                    >
+                    <span class="text-xs text-ink-faint sm:hidden">{{
+                      tx.date | date: 'd MMM'
+                    }}</span>
+                  </td>
+                  <td class="hidden truncate py-3 pr-3 text-ink-muted md:table-cell">
+                    {{ categoryLabel(tx.category) }}
+                  </td>
+                  <td class="hidden py-3 text-ink-muted sm:table-cell">
+                    {{ tx.date | date: 'd MMM' }}
+                  </td>
+                  <td
+                    class="py-3 text-right whitespace-nowrap tabular-nums"
+                    [class.text-success]="tx.type === 'income'"
+                  >
+                    {{ tx.type === 'income' ? '+' : '-' }}{{ tx.amount | number: '1.2-2' }}
+                    {{ tx.currency }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </section>
+
+      <div class="grid min-w-0 gap-5 md:grid-cols-2 xl:grid-cols-1">
+        <section class="rounded-lg border border-line bg-card p-5">
+          <h2 class="font-semibold">Spending by category ({{ currency }})</h2>
+          <ul class="mt-3 space-y-3 text-sm">
+            @for (item of spending(); track item.category) {
+              <li>
+                <div class="flex justify-between gap-3">
+                  <span class="truncate">{{ item.label }}</span>
+                  <span class="text-ink-muted tabular-nums">{{
+                    item.amount | number: '1.2-2'
+                  }}</span>
+                </div>
+                <div class="mt-1 h-1.5 rounded-full bg-line-light" aria-hidden="true">
+                  <div class="h-full rounded-full bg-primary" [style.width.%]="item.width"></div>
+                </div>
+              </li>
+            } @empty {
+              <li class="text-ink-faint">No spending yet.</li>
+            }
+          </ul>
+        </section>
+
+        <section class="rounded-lg border border-line bg-card p-5">
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="font-semibold">Cards</h2>
+            <a routerLink="/cards" class="text-sm text-ink-muted hover:text-ink">View all</a>
+          </div>
+          <ul class="mt-2 text-sm">
+            @for (card of cards(); track card.id) {
+              <li class="border-t border-line first:border-t-0">
+                <a
+                  [routerLink]="['/cards', card.id]"
+                  class="flex justify-between gap-3 py-3 hover:text-primary"
+                >
+                  <span class="truncate">{{ card.number }}</span>
+                  <span
+                    class="whitespace-nowrap capitalize"
+                    [class.text-ink-muted]="
+                      card.status === 'active' || card.status === 'pending_activation'
+                    "
+                    [class.text-danger]="card.status === 'blocked' || card.status === 'expired'"
+                    >{{ card.status === 'pending_activation' ? 'Pending' : card.status }}</span
+                  >
+                </a>
+              </li>
+            } @empty {
+              <li class="py-1 text-ink-faint">No cards yet.</li>
+            }
+          </ul>
+        </section>
+
+        <section class="rounded-lg border border-line bg-card p-5">
+          <h2 class="mb-3 font-semibold">Exchange rates</h2>
+          <app-exchange-rates />
+        </section>
+      </div>
+    </div>
+  }
 </div>
