@@ -1,111 +1,96 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { forkJoin, catchError, finalize, of } from 'rxjs';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { AccountService } from '../../core/services/account.service';
 import { CardService } from '../../core/services/card.service';
 import { TransactionService } from '../../core/services/transaction.service';
 import { Account } from '../../core/models/account.model';
 import { Card } from '../../core/models/card.model';
 import { Transaction } from '../../core/models/transaction.model';
-import { AuthService } from '../../core/services/auth.service';
-import { DashboardPanel } from '../../shared/components/dashboard-panel/dashboard-panel';
-import { AccountRow } from '../../shared/components/account-row/account-row';
-import { CardRow } from '../../shared/components/card-row/card-row';
-import { TransactionRow } from '../../shared/components/transaction-row/transaction-row';
-import { RouterLink } from '@angular/router';
-import { NotificationService } from '../../core/services/notification.service';
-import { AppNotification } from '../../core/models/notification.model';
-import { NotificationRow } from '../../shared/components/notification-row/notification-row';
-import { ExpenseChart } from '../../shared/components/expense-chart/expense-chart';
-import { ExchangeRates } from '../../shared/components/exchange-rates/exchange-rates';
 import { categoryLabel } from '../../core/constants/transaction-categories';
-import { Balance } from '../../shared/components/balance/balance';
-
 import {
   DEFAULT_CURRENCY,
   reportableTransactions,
+  sumMoney,
   totalsByCurrency,
 } from '../../core/utils/ledger';
+import { Balance } from '../../shared/components/balance/balance';
+import { ExchangeRates } from '../../shared/components/exchange-rates/exchange-rates';
+
+const VISIBLE_ACCOUNTS = 3;
 
 @Component({
   selector: 'app-dashboard',
-  standalone: true,
-  imports: [
-    CommonModule,
-    Balance,
-    DashboardPanel,
-    AccountRow,
-    CardRow,
-    TransactionRow,
-    RouterLink,
-    NotificationRow,
-    ExpenseChart,
-    ExchangeRates,
-  ],
+  imports: [DatePipe, DecimalPipe, RouterLink, Balance, ExchangeRates],
   templateUrl: './dashboard.html',
 })
 export class Dashboard {
   private accountService = inject(AccountService);
   private cardService = inject(CardService);
   private transactionService = inject(TransactionService);
-  private notificationService = inject(NotificationService);
-
-  authService = inject(AuthService);
-
-  displayName = this.authService.currentUser;
 
   accounts = signal<Account[]>([]);
   cards = signal<Card[]>([]);
-  transactions = signal<Transaction[]>([]);
-  allTransactions = signal<Transaction[]>([]);
-  notifications = signal<AppNotification[]>([]);
+  recentTransactions = signal<Transaction[]>([]);
+  private allTransactions = signal<Transaction[]>([]);
 
   isLoading = signal(true);
   hasError = signal(false);
 
-  balanceTotals = computed(() => totalsByCurrency(this.accounts()));
+  totals = computed(() => totalsByCurrency(this.accounts()));
+  visibleAccounts = computed(() => this.accounts().slice(0, VISIBLE_ACCOUNTS));
+  hiddenAccountCount = computed(() => this.accounts().length - this.visibleAccounts().length);
 
-  chartTransactions = computed(() =>
-    reportableTransactions(this.allTransactions())
-      .filter((t) => t.type === 'expense' && t.currency === DEFAULT_CURRENCY)
-      .map((t) => ({ ...t, category: categoryLabel(t.category) })),
-  );
+  /** Spending per category in the default currency, largest first. */
+  spending = computed(() => {
+    const expenses = reportableTransactions(this.allTransactions()).filter(
+      (t) => t.type === 'expense' && t.currency === DEFAULT_CURRENCY,
+    );
+    const categories = [...new Set(expenses.map((t) => t.category))];
+    const items = categories
+      .map((category) => ({
+        category,
+        label: categoryLabel(category),
+        amount: sumMoney(expenses.filter((t) => t.category === category).map((t) => t.amount)),
+      }))
+      .sort((a, b) => b.amount - a.amount);
+    const largest = items[0]?.amount ?? 0;
+
+    return items.map((item) => ({
+      ...item,
+      width: largest > 0 ? (item.amount / largest) * 100 : 0,
+    }));
+  });
+
+  readonly currency = DEFAULT_CURRENCY;
+  readonly categoryLabel = categoryLabel;
 
   constructor() {
-    this.loadDashboardData();
+    this.load();
   }
 
-  private loadDashboardData() {
+  load() {
     this.isLoading.set(true);
     this.hasError.set(false);
 
     forkJoin({
-      // bir neçə sorğunu paralel işə salıb hamısı bitəndə birlikdə cavab almaq üçün istifade olunur.
       accounts: this.accountService.getAccounts(),
       cards: this.cardService.getCards(),
-      transactions: this.transactionService.getRecent(5),
-      allTransactions: this.transactionService.getTransactions(),
-      notifications: this.notificationService.getNotifications(),
-    })
-      .pipe(
-        catchError(() => {
-          this.hasError.set(true);
-          return of({
-            accounts: [] as Account[],
-            cards: [] as Card[],
-            transactions: [] as Transaction[],
-            allTransactions: [] as Transaction[],
-            notifications: [] as AppNotification[],
-          });
-        }),
-        finalize(() => this.isLoading.set(false)),
-      )
-      .subscribe(({ accounts, cards, transactions, notifications, allTransactions }) => {
+      recent: this.transactionService.getRecent(5),
+      all: this.transactionService.getTransactions(),
+    }).subscribe({
+      next: ({ accounts, cards, recent, all }) => {
         this.accounts.set(accounts);
         this.cards.set(cards);
-        this.transactions.set(transactions);
-        this.allTransactions.set(allTransactions);
-        this.notifications.set(notifications);
-      });
+        this.recentTransactions.set(recent);
+        this.allTransactions.set(all);
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.hasError.set(true);
+        this.isLoading.set(false);
+      },
+    });
   }
 }
