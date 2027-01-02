@@ -50,7 +50,7 @@ export class OpenAccountForm {
       .subscribe({
         next: (account) => {
           this.created.emit(account);
-          this.toastService.show('Hesab açıldı', 'success');
+          this.toastService.show('Account opened', 'success');
           this.close();
         },
         error: (error: HttpErrorResponse) => {
@@ -62,6 +62,6 @@ export class OpenAccountForm {
   private toMessage(error: HttpErrorResponse): string {
     const message: unknown = error.error?.message;
     if (error.status === 400 && typeof message === 'string') return message;
-    return 'Hesabı açmaq mümkün olmadı. Yenidən cəhd edin.';
+    return 'Could not open the account. Try again.';
   }
 }

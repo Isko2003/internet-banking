@@ -47,7 +47,7 @@ export class TopUpForm {
       .subscribe({
         next: () => {
           this.amount.set(null);
-          this.toastService.show('Balans artırıldı', 'success');
+          this.toastService.show('Balance topped up', 'success');
           this.toppedUp.emit();
         },
         error: (error: HttpErrorResponse) => {
@@ -56,7 +56,7 @@ export class TopUpForm {
           this.errorMessage.set(
             isExpected && typeof message === 'string'
               ? message
-              : 'Balansı artırmaq mümkün olmadı. Əməliyyat tarixçəsini yoxlayın.',
+              : 'Could not top up the balance. Check your transaction history.',
           );
         },
       });

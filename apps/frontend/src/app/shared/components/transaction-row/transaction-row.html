@@ -1,11 +1,12 @@
-<div class="flex justify-between text-sm">
-  <span class="text-ink-faint-600">{{ transaction.description }}</span>
-  <span
-    class="font-medium tabular-nums"
-    [class.text-mint]="transaction.type === 'income'"
-    [class.text-expense]="transaction.type === 'expense'"
-  >
-    {{ transaction.type === 'expense' ? '-' : '+'
-    }}{{ transaction.amount | currency: transaction.currency : 'symbol' : '1.2-2' }}
+<div class="flex items-center justify-between gap-3 text-sm">
+  <div class="min-w-0">
+    <p class="truncate">{{ transaction.description }}</p>
+    <p class="text-xs text-ink-faint">
+      {{ transaction.date | date: 'd MMM y' }}, {{ categoryLabel(transaction.category) }}
+    </p>
+  </div>
+  <span class="whitespace-nowrap tabular-nums" [class.text-success]="transaction.type === 'income'">
+    {{ transaction.type === 'expense' ? '-' : '+' }}{{ transaction.amount | number: '1.2-2' }}
+    {{ transaction.currency }}
   </span>
 </div>

@@ -2,7 +2,7 @@ import { Component, computed, inject, Input, OnInit, signal } from '@angular/cor
 import { AccountService } from '../../core/services/account.service';
 import { Account } from '../../core/models/account.model';
 import { RouterLink } from '@angular/router';
-import { CurrencyPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { forkJoin } from 'rxjs';
 import { TransactionService } from '../../core/services/transaction.service';
 import { Transaction } from '../../core/models/transaction.model';
@@ -15,7 +15,7 @@ import { TopUpForm } from './top-up-form/top-up-form';
 
 @Component({
   selector: 'app-account-detail',
-  imports: [RouterLink, CurrencyPipe, TransactionRow, Balance, TopUpForm],
+  imports: [RouterLink, DatePipe, DecimalPipe, TransactionRow, Balance, TopUpForm],
   templateUrl: './account-detail.html',
   styleUrl: './account-detail.css',
 })

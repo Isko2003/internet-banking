@@ -1,147 +1,111 @@
-<div class="flex flex-col gap-4 font-body">
-  <h1 class="font-display text-2xl font-bold text-ink">Hesablar</h1>
+<div class="flex flex-col gap-5">
+  <h1 class="text-2xl font-semibold">Accounts</h1>
 
   @if (!isLoading() && !hasError()) {
     <app-open-account-form (created)="onAccountCreated($event)" />
   }
 
   @if (isLoading()) {
-    <div class="bg-card rounded-xl border border-line-light shadow-sm p-8 text-center">
-      <p class="text-sm text-ink-faint">Yüklənir...</p>
-    </div>
+    <p role="status" class="text-sm text-ink-faint">Loading accounts...</p>
   } @else if (hasError()) {
-    <div class="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 text-sm">
-      Hesabları yükləmək mümkün olmadı. Yenidən cəhd edin.
-    </div>
+    <p role="alert" class="panel border-danger text-sm">
+      We could not load your accounts. Reload the page to try again.
+    </p>
   } @else if (accounts().length === 0) {
-    <div class="bg-card rounded-xl border border-line-light shadow-sm p-8 text-center">
-      <p class="text-sm text-ink-faint">Hesab tapılmadı</p>
-    </div>
+    <p class="panel text-sm text-ink-faint">You have no accounts yet.</p>
   } @else {
-    <div class="bg-card rounded-xl border border-line-light shadow-sm p-4 flex flex-wrap gap-3">
+    <div class="flex flex-wrap gap-2">
       <input
+        type="search"
+        aria-label="Search by name or IBAN"
+        placeholder="Search by name or IBAN"
+        class="field min-w-52 flex-1"
         [ngModel]="searchTerm()"
         (ngModelChange)="searchTerm.set($event)"
-        placeholder="Ad və ya IBAN ilə axtar..."
-        class="flex-1 min-w-[200px] px-3 py-2 border border-line rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-mint"
       />
-
       <select
+        aria-label="Currency"
+        class="field w-auto!"
         [ngModel]="selectedCurrency()"
         (ngModelChange)="selectedCurrency.set($event)"
-        class="px-3 py-2 border border-line rounded-md text-sm"
       >
-        <option value="all">Bütün valyutalar</option>
+        <option value="all">All currencies</option>
         <option value="AZN">AZN</option>
         <option value="USD">USD</option>
         <option value="EUR">EUR</option>
       </select>
-
       <select
+        aria-label="Status"
+        class="field w-auto!"
         [ngModel]="selectedStatus()"
         (ngModelChange)="selectedStatus.set($event)"
-        class="px-3 py-2 border border-line rounded-md text-sm"
       >
-        <option value="all">Bütün statuslar</option>
+        <option value="all">All statuses</option>
         <option value="active">Active</option>
         <option value="blocked">Blocked</option>
         <option value="closed">Closed</option>
       </select>
-
-      <button
-        (click)="toggleSort()"
-        class="px-3 py-2 border border-line rounded-md text-sm text-ink-muted hover:bg-page"
-      >
-        Balans
+      <button type="button" class="btn btn-secondary" (click)="toggleSort()">
+        Sort by balance
         @if (sortDirection() === 'asc') {
-          ↑
+          <span aria-label="ascending">↑</span>
         } @else if (sortDirection() === 'desc') {
-          ↓
-        } @else {
-          ⇅
+          <span aria-label="descending">↓</span>
         }
       </button>
     </div>
 
-    @if (filteredAccounts().length === 0) {
-      <div class="bg-card rounded-xl border border-line-light shadow-sm p-8 text-center">
-        <p class="text-sm text-ink-faint">Axtarışa uyğun hesab tapılmadı</p>
-      </div>
-    } @else {
-      <div class="bg-card rounded-xl border border-line-light shadow-sm overflow-hidden">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="text-left text-ink-faint bg-page border-b border-line-light">
-              <th class="px-4 py-3 font-medium">Ad</th>
-              <th class="px-4 py-3 font-medium">IBAN</th>
-              <th class="px-4 py-3 font-medium">Valyuta</th>
-              <th class="px-4 py-3 font-medium text-right">Balans</th>
-              <th class="px-4 py-3 font-medium text-right">Bloklanmış</th>
-              <th class="px-4 py-3 font-medium">Status</th>
-              <th class="px-4 py-3 font-medium">Açılış tarixi</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (account of filteredAccounts(); track account.id) {
-              <tr class="border-b border-line-light last:border-0 hover:bg-page transition-colors">
-                <td class="px-4 py-3 font-medium text-ink">
-                  <a
-                    [routerLink]="['/accounts', account.id]"
-                    class="hover:text-mint hover:underline"
-                  >
-                    {{ account.name }}
-                  </a>
-                </td>
-                <td class="px-4 py-3 text-ink-faint font-mono text-xs">
-                  {{ account.iban }}
-                  <button [appCopyToClipboard]="account.iban" #copyBtn="copyToClipboard">
-                    @if (copyBtn.copied()) {
-                      Kopyalandı!
-                    } @else {
-                      Kopyala
-                    }
-                  </button>
-                </td>
-                <td class="px-4 py-3 text-ink-muted">{{ account.currency }}</td>
-                <td class="px-4 py-3 text-right font-medium tabular-nums text-ink">
-                  @if (isBalanceVisibleFor(account.id)) {
-                    {{ account.balance | currency: account.currency : 'symbol' : '1.2-2' }}
-                  } @else {
-                    <span class="tracking-widest">••••••</span>
-                  }
-                  <button
-                    (click)="toggleBalance(account.id)"
-                    class="px-1 py-1 border border-line rounded-md text-sm text-ink-muted hover:bg-page"
-                  >
-                    @if (isBalanceVisibleFor(account.id)) {
-                      👁 Gizlət
-                    } @else {
-                      🙈 Göstər
-                    }
-                  </button>
-                </td>
-                <td class="px-4 py-3 text-right tabular-nums text-ink-faint">
-                  {{ account.blockedAmount | currency: account.currency : 'symbol' : '1.2-2' }}
-                </td>
-                <td class="px-4 py-3">
-                  <span
-                    class="text-xs px-2 py-0.5 rounded-full"
-                    [class.bg-mint-light]="account.status === 'active'"
-                    [class.text-mint]="account.status === 'active'"
-                    [class.bg-red-50]="account.status === 'blocked'"
-                    [class.text-expense]="account.status === 'blocked'"
-                    [class.bg-page]="account.status === 'closed'"
-                    [class.text-ink-faint]="account.status === 'closed'"
-                  >
-                    {{ account.status }}
-                  </span>
-                </td>
-                <td class="px-4 py-3 text-ink-faint">{{ account.openedDate }}</td>
-              </tr>
+    <ul class="overflow-hidden rounded-lg border border-line bg-card">
+      @for (account of filteredAccounts(); track account.id) {
+        <li
+          class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line p-5 first:border-t-0"
+        >
+          <div class="min-w-0">
+            <p>
+              <a
+                [routerLink]="['/accounts', account.id]"
+                class="font-medium hover:text-primary hover:underline"
+                >{{ account.name }}</a
+              >
+              @if (account.status !== 'active') {
+                <span class="ml-2 text-sm text-danger capitalize">{{ account.status }}</span>
+              }
+            </p>
+            <p class="text-sm break-all text-ink-muted">
+              {{ account.iban }}
+              <button
+                type="button"
+                class="ml-2 text-primary"
+                [appCopyToClipboard]="account.iban"
+                #copyBtn="copyToClipboard"
+              >
+                {{ copyBtn.copied() ? 'Copied' : 'Copy' }}
+              </button>
+            </p>
+            <p class="text-xs text-ink-faint">Opened {{ account.openedDate | date: 'd MMM y' }}</p>
+          </div>
+
+          <div class="ml-auto text-right">
+            <p class="text-lg font-semibold tabular-nums">
+              @if (isBalanceVisibleFor(account.id)) {
+                {{ account.balance | number: '1.2-2' }} {{ account.currency }}
+              } @else {
+                <span class="tracking-widest">••••••</span>
+              }
+            </p>
+            @if (account.blockedAmount > 0) {
+              <p class="text-xs text-ink-faint">
+                Blocked: {{ account.blockedAmount | number: '1.2-2' }} {{ account.currency }}
+              </p>
             }
-          </tbody>
-        </table>
-      </div>
-    }
+            <button type="button" class="text-sm text-primary" (click)="toggleBalance(account.id)">
+              {{ isBalanceVisibleFor(account.id) ? 'Hide balance' : 'Show balance' }}
+            </button>
+          </div>
+        </li>
+      } @empty {
+        <li class="p-5 text-sm text-ink-faint">No accounts match your search.</li>
+      }
+    </ul>
   }
 </div>

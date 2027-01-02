@@ -1,35 +1,26 @@
 @if (!isOpen()) {
-  <button
-    type="button"
-    (click)="open()"
-    class="bg-navy text-white py-2 px-4 rounded-md text-sm font-medium hover:bg-navy-light"
-  >
-    + Yeni hesab
-  </button>
+  <button type="button" class="btn btn-primary" (click)="open()">Open account</button>
 } @else {
-  <form
-    (ngSubmit)="submit()"
-    class="bg-card rounded-xl border border-line-light shadow-sm p-4 flex flex-wrap items-end gap-3"
-  >
-    <label class="flex flex-col gap-1 flex-1 min-w-[200px] text-sm text-ink-muted">
-      Hesabın adı
+  <form class="panel flex flex-wrap items-end gap-3" (ngSubmit)="submit()">
+    <label class="flex min-w-52 flex-1 flex-col gap-1 text-sm text-ink-muted">
+      Account name
       <input
         name="name"
-        [ngModel]="name()"
-        (ngModelChange)="name.set($event)"
         maxlength="40"
         autocomplete="off"
-        class="px-3 py-2 border border-line rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-mint"
+        class="field"
+        [ngModel]="name()"
+        (ngModelChange)="name.set($event)"
       />
     </label>
 
     <label class="flex flex-col gap-1 text-sm text-ink-muted">
-      Valyuta
+      Currency
       <select
         name="currency"
+        class="field"
         [ngModel]="currency()"
         (ngModelChange)="currency.set($event)"
-        class="px-3 py-2 border border-line rounded-md text-sm"
       >
         @for (option of currencies; track option) {
           <option [value]="option">{{ option }}</option>
@@ -37,24 +28,15 @@
       </select>
     </label>
 
-    <button
-      type="submit"
-      [disabled]="!canSubmit()"
-      class="bg-navy text-white py-2 px-4 rounded-md text-sm font-medium hover:bg-navy-light disabled:opacity-50"
-    >
-      {{ isSubmitting() ? 'Açılır...' : 'Hesab aç' }}
+    <button type="submit" class="btn btn-primary" [disabled]="!canSubmit()">
+      {{ isSubmitting() ? 'Opening...' : 'Open account' }}
     </button>
-    <button
-      type="button"
-      (click)="close()"
-      [disabled]="isSubmitting()"
-      class="px-4 py-2 border border-line rounded-md text-sm text-ink-muted hover:bg-page"
-    >
-      Ləğv et
+    <button type="button" class="btn btn-secondary" [disabled]="isSubmitting()" (click)="close()">
+      Cancel
     </button>
 
     @if (errorMessage()) {
-      <p role="alert" class="w-full text-sm text-expense">{{ errorMessage() }}</p>
+      <p role="alert" class="w-full text-sm text-danger">{{ errorMessage() }}</p>
     }
   </form>
 }
